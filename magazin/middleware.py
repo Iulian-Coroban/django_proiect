@@ -13,17 +13,6 @@ class MiddlewareNou:
 
     def __call__(self, request):
         request.ip = get_ip(request)
-        response = self.get_response(request)      
+        response = self.get_response(request)
         response['header_nou'] = 'valoare'
-        if response.has_header('Content-Type') and 'text/html' in response['Content-Type']:
-           
-            content = response.content.decode('utf-8')
-            new_content = content.replace(
-                '</body>',
-                f"<div>{request.ip}</div></body>"
-            )
-           
-            response.content = new_content.encode('utf-8')
-            response['Content-Length'] = len(response.content)
-       
         return response
