@@ -1,8 +1,14 @@
 import csv
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
 from django.http import HttpResponse
 from django.utils.html import format_html
-from .models import Categorie, Antrenor, Echipament, ProgramAntrenament, Recenzie, TipMesaj, Departament, TipMesajDepartament
+from .models import (
+    Categorie, Antrenor, Echipament, ProgramAntrenament, Recenzie,
+    TipMesaj, Departament, TipMesajDepartament,
+    Utilizator, Profil, Comanda, ElementComanda, Angajat,
+    ListaFavorite, IntrebareProdus, RaspunsIntrebare,
+)
 
 admin.site.site_title = "HypertrophyLab Admin"
 admin.site.site_header = "HypertrophyLab - Administrare"
@@ -105,3 +111,11 @@ class ProgramAntrenamentAdmin(admin.ModelAdmin):
 admin.site.register(TipMesaj)
 admin.site.register(Departament)
 admin.site.register(TipMesajDepartament)
+admin.site.register(Utilizator, UserAdmin)
+admin.site.register(Profil)
+admin.site.register(Comanda)
+admin.site.register(ElementComanda)
+admin.site.register(Angajat)
+admin.site.register(ListaFavorite)
+admin.site.register(IntrebareProdus)
+admin.site.register(RaspunsIntrebare)

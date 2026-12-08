@@ -1,8 +1,25 @@
 from django.db import models
-from django.contrib.auth.models import User
+from django.conf import settings
+from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.contrib.postgres.fields import ArrayField
 from django.urls import reverse
+
+
+class Utilizator(AbstractUser):
+    telefon = models.CharField(max_length=15)
+    data_nasterii = models.DateField()
+    tara = models.CharField(max_length=50)
+
+    REQUIRED_FIELDS = ['email', 'telefon', 'data_nasterii', 'tara']
+
+    class Meta:
+        verbose_name = "utilizator"
+        verbose_name_plural = "utilizatori"
+
+    def __str__(self):
+        return self.username
+
 
 class Categorie(models.Model):
     nume_categorie = models.CharField(
@@ -193,11 +210,10 @@ class Recenzie(models.Model):
 
 
 class Profil(models.Model):
-    user = models.OneToOneField(User, on_delete=models.CASCADE)
-    telefon = models.CharField(max_length=15, blank=True, null=True)
-    tara = models.CharField(max_length=50)
-    judet = models.CharField(max_length=50)
-    strada = models.CharField(max_length=100)
+    utilizator = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    judet = models.CharField(max_length=50, blank=True, null=True)
+    oras = models.CharField(max_length=50, blank=True, null=True)
+    strada = models.CharField(max_length=100, blank=True, null=True)
     cod_postal = models.CharField(max_length=10, blank=True, null=True)
 
     class Meta:
@@ -205,7 +221,7 @@ class Profil(models.Model):
         verbose_name_plural = "profiluri"
 
     def __str__(self):
-        return self.user.username
+        return self.utilizator.username
 
 
 class Comanda(models.Model):
@@ -214,8 +230,8 @@ class Comanda(models.Model):
         ('procesare', 'in procesare'),
         ('efectuata', 'efectuata')
     ]
-    
-    utilizator = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    utilizator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     data_inregistrarii = models.DateTimeField(auto_now_add=True)
     prin_curier = models.BooleanField(default=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='inregistrata')
@@ -244,6 +260,7 @@ class ElementComanda(models.Model):
 
 class Departament(models.Model):
     nume = models.CharField(max_length=50, unique=True)
+    sef = models.ForeignKey('Angajat', on_delete=models.SET_NULL, null=True, blank=True, related_name='departamente_conduse')
 
     class Meta:
         verbose_name = "departament"
@@ -251,6 +268,21 @@ class Departament(models.Model):
 
     def __str__(self):
         return self.nume
+
+
+class Angajat(models.Model):
+    utilizator = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    departament = models.ForeignKey(Departament, on_delete=models.SET_NULL, null=True, related_name='angajati')
+    functie = models.CharField(max_length=50)
+    data_angajarii = models.DateField()
+    salariu = models.DecimalField(max_digits=8, decimal_places=2)
+
+    class Meta:
+        verbose_name = "angajat"
+        verbose_name_plural = "angajati"
+
+    def __str__(self):
+        return f"{self.utilizator.username} - {self.functie}"
 
 
 class TipMesaj(models.Model):
@@ -276,3 +308,44 @@ class TipMesajDepartament(models.Model):
 
     def __str__(self):
         return f"{self.tip_mesaj.nume} - {self.departament.nume}"
+
+
+class ListaFavorite(models.Model):
+    utilizator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    program = models.ForeignKey(ProgramAntrenament, on_delete=models.CASCADE)
+    data_adaugare = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "program favorit"
+        verbose_name_plural = "programe favorite"
+
+    def __str__(self):
+        return f"{self.utilizator.username} - {self.program.nume}"
+
+
+class IntrebareProdus(models.Model):
+    utilizator = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    program = models.ForeignKey(ProgramAntrenament, on_delete=models.CASCADE)
+    text = models.TextField()
+    data = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "intrebare produs"
+        verbose_name_plural = "intrebari produse"
+
+    def __str__(self):
+        return f"intrebare de la {self.utilizator.username} despre {self.program.nume}"
+
+
+class RaspunsIntrebare(models.Model):
+    intrebare = models.ForeignKey(IntrebareProdus, on_delete=models.CASCADE)
+    angajat = models.ForeignKey(Angajat, on_delete=models.SET_NULL, null=True)
+    text = models.TextField()
+    data = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "raspuns la intrebare"
+        verbose_name_plural = "raspunsuri la intrebari"
+
+    def __str__(self):
+        return f"raspuns la intrebarea {self.intrebare.id}"
