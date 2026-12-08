@@ -77,6 +77,7 @@ class Echipament(models.Model):
     material = models.CharField(max_length=50, null=True, blank=True)
 
     class Meta:
+        verbose_name = "echipament"
         verbose_name_plural = "echipamente"
 
     def __str__(self):
@@ -188,6 +189,10 @@ class Profil(models.Model):
     strada = models.CharField(max_length=100)
     cod_postal = models.CharField(max_length=10, blank=True, null=True)
 
+    class Meta:
+        verbose_name = "profil"
+        verbose_name_plural = "profiluri"
+
     def __str__(self):
         return self.user.username
 
@@ -205,6 +210,10 @@ class Comanda(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='inregistrata')
     produse = models.ManyToManyField(ProgramAntrenament, through='ElementComanda')
 
+    class Meta:
+        verbose_name = "comanda"
+        verbose_name_plural = "comenzi"
+
     def __str__(self):
         return f"comanda {self.id} - {self.utilizator.username}"
 
@@ -213,6 +222,10 @@ class ElementComanda(models.Model):
     comanda = models.ForeignKey(Comanda, on_delete=models.CASCADE)
     produs = models.ForeignKey(ProgramAntrenament, on_delete=models.CASCADE)
     cantitate = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        verbose_name = "element comanda"
+        verbose_name_plural = "elemente comanda"
 
     def __str__(self):
         return f"{self.cantitate} x {self.produs.nume}"
