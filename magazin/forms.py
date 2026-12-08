@@ -120,6 +120,46 @@ def calculeaza_varsta(data_nasterii):
     return astazi.year - data_nasterii.year - ((astazi.month, astazi.day) < (data_nasterii.month, data_nasterii.day))
 
 
+def calculeaza_varsta_ani_luni(data_nasterii):
+    ani = calculeaza_varsta(data_nasterii)
+    astazi = datetime.date.today()
+    luni = astazi.month - data_nasterii.month
+    if astazi.day < data_nasterii.day:
+        luni -= 1
+    luni = luni % 12
+    return ani, luni
+
+
+def capitalizeaza_dupa_terminatori(text):
+    rezultat = list(text)
+    n = len(rezultat)
+    i = 0
+    while i < n:
+        if rezultat[i] in '.?!':
+            j = i + 1
+            while j < n and rezultat[j] == '.':
+                j += 1
+            while j < n and rezultat[j] == ' ':
+                j += 1
+            if j < n and rezultat[j].isalpha():
+                rezultat[j] = rezultat[j].upper()
+            i = j
+        else:
+            i += 1
+    return ''.join(rezultat)
+
+
+def proceseaza_mesaj_html(mesaj):
+    paragrafe_html = []
+    for paragraf in mesaj.split('\n'):
+        paragraf = re.sub(r' {2,}', ' ', paragraf.strip())
+        if not paragraf:
+            continue
+        paragraf = capitalizeaza_dupa_terminatori(paragraf)
+        paragrafe_html.append(f"<p>{paragraf}</p>")
+    return ''.join(paragrafe_html)
+
+
 def genereaza_cod_cerere():
     litere = ''.join(random.choices(string.ascii_uppercase, k=4))
     cifre = ''.join(random.choices(string.digits, k=6))

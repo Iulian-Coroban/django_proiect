@@ -133,6 +133,38 @@ footer p {
     background-color: #e74c3c;
 }
 
+.card-mesaj {
+    border: 1px solid #dddddd;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    background-color: #fafafa;
+}
+
+.card-mesaj.mesaj-urgent {
+    border: 2px solid #c0392b;
+}
+
+.eticheta-tip-mesaj {
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.tip-reclamatie { color: #c0392b; }
+.tip-intrebare { color: #2980b9; }
+.tip-review { color: #f39c12; }
+.tip-cerere { color: #8e44ad; }
+.tip-programare { color: #16a085; }
+
+.eticheta-urgent {
+    background-color: #c0392b;
+    color: #ffffff;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.8em;
+    margin-left: 8px;
+}
+
 .card-produs img, .card-produs-similar img, .detaliu-produs img {
     max-width: 100%;
     border-radius: 6px;

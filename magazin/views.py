@@ -5,12 +5,17 @@ from django.core.paginator import Paginator
 from django.contrib import messages
 import datetime
 import json
+import os
+import time
 from django.core.mail import send_mail
 import logging
 from django.template.loader import render_to_string
 from weasyprint import HTML
-from .models import ProgramAntrenament, Categorie, TipMesaj
-from .forms import FiltruProduseForm, ContactForm, genereaza_cod_cerere
+from .models import ProgramAntrenament, Categorie, TipMesaj, Departament
+from .forms import (
+    FiltruProduseForm, ContactForm, genereaza_cod_cerere,
+    calculeaza_varsta_ani_luni, proceseaza_mesaj_html
+)
 
 logger = logging.getLogger(__name__)
 
@@ -422,6 +427,62 @@ def detaliu_produs(request, id_program):
     return render(request, 'magazin/detaliu_produs.html', context)
 
 
+FOLDER_MESAJE_NEREZOLVATE = os.path.join(settings.BASE_DIR, 'magazin', 'Mesaje_nerezolvate')
+
+
+def asigura_folder(cale):
+    try:
+        os.listdir(cale)
+    except FileNotFoundError:
+        os.makedirs(cale)
+
+
+def salveaza_mesaj_contact(request, form):
+    date = dict(form.cleaned_data)
+    date.pop('email_confirmare', None)
+
+    data_nasterii = date.pop('data_nasterii')
+    ani, luni = calculeaza_varsta_ani_luni(data_nasterii)
+    date['varsta'] = f"{ani} ani si {luni} luni"
+
+    date['mesaj'] = proceseaza_mesaj_html(date['mesaj'])
+
+    tip_mesaj = date.pop('tip_mesaj')
+    departament = date.pop('departament')
+    date['tip_mesaj'] = tip_mesaj.nume
+    date['departament'] = departament.nume
+    date['urgent'] = date['min_zile_asteptare'] == tip_mesaj.min_zile_asteptare
+
+    asigura_folder(FOLDER_MESAJE_NEREZOLVATE)
+    folder_departament = os.path.join(FOLDER_MESAJE_NEREZOLVATE, departament.nume)
+    asigura_folder(folder_departament)
+
+    timestamp = int(time.time())
+
+    for camp_imagine in ['imagine1', 'imagine2', 'imagine3']:
+        fisier_imagine = date.get(camp_imagine)
+        if fisier_imagine:
+            nume_fisier_imagine = f"mesaj_{timestamp}_{camp_imagine}_{fisier_imagine.name.replace(' ', '_')}"
+            cale_imagine = os.path.join(folder_departament, nume_fisier_imagine)
+            with open(cale_imagine, 'wb') as fisier_disc:
+                for bucata in fisier_imagine.chunks():
+                    fisier_disc.write(bucata)
+            date[camp_imagine] = os.path.join(departament.nume, nume_fisier_imagine)
+        else:
+            date[camp_imagine] = None
+
+    date['ip'] = getattr(request, 'ip', None)
+    date['data_sosire'] = datetime.datetime.now().isoformat()
+
+    sufix = '_urgent' if date['urgent'] else ''
+    nume_fisier = f"mesaj_{timestamp}{sufix}.json"
+    cale_fisier = os.path.join(folder_departament, nume_fisier)
+    with open(cale_fisier, 'w', encoding='utf-8') as fisier_json:
+        json.dump(date, fisier_json, ensure_ascii=False, indent=2, default=str)
+
+    return cale_fisier
+
+
 def contact(request):
     Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
 
@@ -432,6 +493,7 @@ def contact(request):
     if request.method == 'POST':
         form = ContactForm(request.POST, request.FILES)
         if form.is_valid():
+            salveaza_mesaj_contact(request, form)
             messages.success(request, "Mesajul dumneavoastra a fost validat cu succes. Multumim!")
             form = ContactForm(initial={'cod_cerere': genereaza_cod_cerere()})
     else:
@@ -442,6 +504,53 @@ def contact(request):
         'mapare_tip_departament_json': json.dumps(mapare_tip_departament),
     }
     return render(request, 'magazin/contact.html', context)
+
+
+def pagina_mesaje(request):
+    Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
+
+    nume_departament = request.GET.get('departament', '')
+
+    def filtru_int(valoare):
+        try:
+            return int(valoare)
+        except (TypeError, ValueError):
+            return None
+
+    an = filtru_int(request.GET.get('an'))
+    luna = filtru_int(request.GET.get('luna'))
+    zi = filtru_int(request.GET.get('zi'))
+
+    mesaje = []
+    if nume_departament:
+        folder_departament = os.path.join(FOLDER_MESAJE_NEREZOLVATE, nume_departament)
+        try:
+            nume_fisiere = sorted(os.listdir(folder_departament))
+        except FileNotFoundError:
+            nume_fisiere = []
+
+        for nume_fisier in nume_fisiere:
+            if not nume_fisier.endswith('.json'):
+                continue
+            with open(os.path.join(folder_departament, nume_fisier), encoding='utf-8') as fisier_json:
+                mesaj = json.load(fisier_json)
+
+            data_sosire = datetime.datetime.fromisoformat(mesaj.get('data_sosire'))
+            if an and data_sosire.year != an:
+                continue
+            if luna and data_sosire.month != luna:
+                continue
+            if zi and data_sosire.day != zi:
+                continue
+
+            mesaje.append(mesaj)
+
+    context = {
+        'mesaje': mesaje,
+        'nume_departament': nume_departament,
+        'departamente': Departament.objects.all(),
+    }
+    return render(request, 'magazin/mesaje.html', context)
 
 
 def pagina_in_lucru(request):

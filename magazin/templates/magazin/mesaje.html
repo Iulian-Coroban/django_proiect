@@ -1,0 +1,51 @@
+{% extends 'magazin/baza.html' %}
+
+{% block title %}Mesaje - HypertrophyLab{% endblock %}
+
+{% block content %}
+<section>
+    <h2>Mesaje nerezolvate{% if nume_departament %} - {{ nume_departament }}{% endif %}</h2>
+
+    <form method="get" class="formular-filtre">
+        <label>Departament:
+            <select name="departament">
+                <option value="">neselectat</option>
+                {% for departament in departamente %}
+                <option value="{{ departament.nume }}" {% if departament.nume == nume_departament %}selected{% endif %}>{{ departament.nume }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>An: <input type="number" name="an" value="{{ request.GET.an }}"></label>
+        <label>Luna: <input type="number" name="luna" value="{{ request.GET.luna }}"></label>
+        <label>Zi: <input type="number" name="zi" value="{{ request.GET.zi }}"></label>
+        <button type="submit">Filtrează</button>
+    </form>
+
+    {% if not mesaje %}
+    <p>Niciun mesaj gasit pentru criteriile selectate.</p>
+    {% endif %}
+
+    {% for mesaj in mesaje %}
+    <div class="card-mesaj{% if mesaj.urgent %} mesaj-urgent{% endif %}">
+        <p class="eticheta-tip-mesaj tip-{{ mesaj.tip_mesaj }}">
+            {% if mesaj.tip_mesaj == 'reclamatie' %}<i class="fa-solid fa-triangle-exclamation"></i>
+            {% elif mesaj.tip_mesaj == 'intrebare' %}<i class="fa-solid fa-circle-question"></i>
+            {% elif mesaj.tip_mesaj == 'review' %}<i class="fa-solid fa-star"></i>
+            {% elif mesaj.tip_mesaj == 'cerere' %}<i class="fa-solid fa-envelope"></i>
+            {% elif mesaj.tip_mesaj == 'programare' %}<i class="fa-solid fa-calendar-days"></i>
+            {% endif %}
+            {{ mesaj.tip_mesaj }}
+            {% if mesaj.urgent %}<span class="eticheta-urgent">URGENT</span>{% endif %}
+        </p>
+        <ul>
+            {% for cheie, valoare in mesaj.items %}
+            <li>
+                <strong>{{ cheie }}:</strong>
+                {% if cheie == 'mesaj' %}{{ valoare|safe }}{% else %}{{ valoare }}{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endfor %}
+</section>
+{% endblock %}

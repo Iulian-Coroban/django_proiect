@@ -6,6 +6,7 @@ db.sqlite3
 temp.pdf
 staticfiles/
 media/
+Mesaje_nerezolvate/
 .idea/
 .vscode/
 *.swp
