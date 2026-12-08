@@ -1,0 +1,60 @@
+{% extends 'magazin/baza.html' %}
+{% load static %}
+
+{% block title %}{{ program.nume }} - HypertrophyLab{% endblock %}
+
+{% block content %}
+<section class="detaliu-produs{% if program.stoc < stoc_min %} stoc-limitat{% endif %}">
+    {% if program.imagine %}
+        <img src="{{ program.imagine.url }}" alt="{{ program.nume }}">
+    {% else %}
+        <img src="{% static 'imagini/imagine_indisponibila.svg' %}" alt="imagine indisponibilă">
+    {% endif %}
+
+    <h2>{{ program.nume }}</h2>
+    {% if program.stoc < stoc_min %}
+    <p class="mesaj-stoc-limitat">Stoc limitat</p>
+    {% endif %}
+
+    <p>Categorie: {{ program.categorie.nume_categorie }}</p>
+    <p>Antrenor: {% if program.antrenor %}{{ program.antrenor.nume_complet }}{% else %}-{% endif %}</p>
+    <p>Dificultate: {{ program.dificultate }}</p>
+    <p>Preț: {{ program.pret }} RON</p>
+    <p>Zile pe săptămână: {{ program.zile_pe_saptamana }}</p>
+    <p>Stoc: {{ program.stoc }}</p>
+
+    <p>Grupe musculare: {{ program.grupe_musculare|join:", " }}</p>
+
+    <p>Echipamente necesare:</p>
+    <ul>
+        {% for echipament in program.echipamente.all %}
+        <li>{{ echipament.nume }}</li>
+        {% endfor %}
+    </ul>
+
+    <div class="taguri-produs">
+        {% for tag in taguri_program %}
+        <a class="tag-buton" href="?{{ tag.querystring }}">{{ tag.nume }}</a>
+        {% endfor %}
+    </div>
+</section>
+
+{% if produse_similare %}
+<section>
+    <h3>Produse din aceeași categorie</h3>
+    <div class="lista-produse">
+        {% for produs_similar in produse_similare %}
+        <a class="card-produs-similar" href="{{ produs_similar.get_absolute_url }}">
+            {% if produs_similar.imagine %}
+                <img src="{{ produs_similar.imagine.url }}" alt="{{ produs_similar.nume }}">
+            {% else %}
+                <img src="{% static 'imagini/imagine_indisponibila.svg' %}" alt="imagine indisponibilă">
+            {% endif %}
+            <h4>{{ produs_similar.nume }}</h4>
+            <p>{{ produs_similar.pret }} RON</p>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}

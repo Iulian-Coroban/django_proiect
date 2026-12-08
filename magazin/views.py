@@ -1,10 +1,12 @@
-from django.shortcuts import render
-from django.http import HttpResponse, HttpResponseBadRequest
+from django.shortcuts import render, get_object_or_404
+from django.http import HttpResponse, HttpResponseBadRequest, QueryDict
+from django.conf import settings
 import datetime
 from django.core.mail import send_mail
 import logging
 from django.template.loader import render_to_string
 from weasyprint import HTML
+from .models import ProgramAntrenament
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +68,7 @@ class Accesare:
 
 def index(request):
     Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
-    return render(request, 'index.html')
+    return render(request, 'magazin/index.html')
 
 def info(request):
     fisier_pdf([])
@@ -75,7 +77,7 @@ def info(request):
     accesare_curenta = Accesare(ip_client, request.get_full_path(), dict(request.GET))
     parametru_data = request.GET.get('data', '')
     html_sectiune_data = accesare_curenta.calculeaza_data(parametru_data)
-    return render(request, 'info.html', {'sectiune_data': html_sectiune_data})
+    return render(request, 'magazin/info.html', {'sectiune_data': html_sectiune_data})
 
 def afis_log(request):
     trimite_email()
@@ -186,15 +188,15 @@ def afis_log(request):
         html_content += f"<div><p><b>Pagina cea mai putin accesata:</b> {pag_min}</p>"
         html_content += f"<p><b>Pagina cea mai mult accesata:</b> {pag_max}</p></div>"
 
-    return render(request, 'log.html', {'continut_log': html_content})
+    return render(request, 'magazin/log.html', {'continut_log': html_content})
 
 def istoric(request):
     Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
-    return render(request, 'istoric.html')
+    return render(request, 'magazin/istoric.html')
 
 def despre(request):
     Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
-    return render(request, 'despre.html')
+    return render(request, 'magazin/despre.html')
     
 def detalii_accesare(request, id_accesare):
     html = f"<h1>Detalii pentru accesarea cu id-ul {id_accesare}</h1>"
@@ -208,9 +210,107 @@ def detalii_accesare(request, id_accesare):
         html += "<p>Nu exista nicio accesare cu acest id.</p>"
     return HttpResponse(html)
 
+COLOANE_PERMISE = ['nume', 'pret', 'zile_pe_saptamana']
+TAGURI_DISPONIBILE = ['hipertrofie', 'forta', 'rezistenta', 'acasa', 'sala', 'incepatori', 'split', 'full body', 'volum mare']
+
+
+def construieste_querystring(sort, coloana, taguri):
+    parametri = QueryDict(mutable=True)
+    parametri['sort'] = sort
+    parametri['coloana'] = coloana
+    for tag in taguri:
+        parametri.appendlist('tag', tag)
+    return parametri.urlencode()
+
+
+def lista_produse(request):
+    Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
+
+    coloana = request.GET.get('coloana')
+    if coloana not in COLOANE_PERMISE:
+        coloana = 'nume'
+
+    sort = request.GET.get('sort')
+    if sort not in ('a', 'd'):
+        sort = 'a'
+
+    taguri_active = request.GET.getlist('tag')
+
+    programe = ProgramAntrenament.objects.all()
+    if taguri_active:
+        programe = programe.filter(taguri__contains=taguri_active)
+
+    ordine = coloana if sort == 'a' else f'-{coloana}'
+    programe = list(programe.order_by(ordine))
+
+    for program in programe:
+        taguri_program = []
+        for tag in program.taguri:
+            taguri_dupa_click = taguri_active if tag in taguri_active else taguri_active + [tag]
+            taguri_program.append({
+                'nume': tag,
+                'querystring': construieste_querystring(sort, coloana, taguri_dupa_click)
+            })
+        program.taguri_cu_link = taguri_program
+
+    taguri_active_cu_link = []
+    for tag in taguri_active:
+        taguri_ramase = [t for t in taguri_active if t != tag]
+        taguri_active_cu_link.append({
+            'nume': tag,
+            'querystring': construieste_querystring(sort, coloana, taguri_ramase)
+        })
+
+    taguri_disponibile_cu_link = []
+    for tag in TAGURI_DISPONIBILE:
+        if tag not in taguri_active:
+            taguri_disponibile_cu_link.append({
+                'nume': tag,
+                'querystring': construieste_querystring(sort, coloana, taguri_active + [tag])
+            })
+
+    linkuri_sortare = {}
+    for camp in COLOANE_PERMISE:
+        sens_nou = 'd' if (coloana == camp and sort == 'a') else 'a'
+        linkuri_sortare[camp] = construieste_querystring(sens_nou, camp, taguri_active)
+
+    context = {
+        'programe': programe,
+        'sort': sort,
+        'coloana': coloana,
+        'taguri_active': taguri_active_cu_link,
+        'taguri_disponibile': taguri_disponibile_cu_link,
+        'linkuri_sortare': linkuri_sortare,
+        'stoc_min': settings.STOC_MIN,
+    }
+    return render(request, 'magazin/produse.html', context)
+
+
+def detaliu_produs(request, id_program):
+    Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
+    program = get_object_or_404(ProgramAntrenament, id=id_program)
+
+    taguri_program = []
+    for tag in program.taguri:
+        taguri_program.append({
+            'nume': tag,
+            'querystring': construieste_querystring('a', 'nume', [tag])
+        })
+
+    produse_similare = ProgramAntrenament.objects.filter(categorie=program.categorie).exclude(id=program.id).order_by('?')[:settings.NR_PRODUSE_SIMILARE]
+
+    context = {
+        'program': program,
+        'taguri_program': taguri_program,
+        'produse_similare': produse_similare,
+        'stoc_min': settings.STOC_MIN,
+    }
+    return render(request, 'magazin/detaliu_produs.html', context)
+
+
 def pagina_in_lucru(request):
     Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
-    return render(request, 'in_lucru.html')
+    return render(request, 'magazin/in_lucru.html')
 
 
 
@@ -229,7 +329,7 @@ def trimite_email():
 
 def fisier_pdf(vect_ids):
     try:
-        cod_html = render_to_string("template.html", {})
+        cod_html = render_to_string("magazin/template.html", {})
         html = HTML(string=cod_html)
         print(cod_html)
         html.write_pdf("temp.pdf")

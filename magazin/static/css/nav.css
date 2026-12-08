@@ -88,6 +88,55 @@ footer p {
     margin: 6px 0;
 }
 
+.lista-produse {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.card-produs, .card-produs-similar {
+    border: 1px solid #dddddd;
+    border-radius: 8px;
+    padding: 16px;
+    width: 220px;
+    background-color: #fafafa;
+    text-decoration: none;
+    color: #222222;
+}
+
+.card-produs img, .card-produs-similar img, .detaliu-produs img {
+    max-width: 100%;
+    border-radius: 6px;
+}
+
+.card-produs.stoc-limitat, .detaliu-produs.stoc-limitat {
+    border: 2px solid #c0392b;
+}
+
+.mesaj-stoc-limitat {
+    color: #c0392b;
+    font-weight: bold;
+}
+
+.tag-buton {
+    display: inline-block;
+    background-color: #2a2550;
+    color: #ffffff;
+    text-decoration: none;
+    padding: 4px 10px;
+    border-radius: 12px;
+    margin: 4px 4px 4px 0;
+    font-size: 0.85em;
+}
+
+.tag-buton:hover {
+    background-color: #ff5733;
+}
+
+.sortare a {
+    margin-right: 16px;
+}
+
 @media (max-width: 768px) {
     .meniu {
         flex-direction: column;
@@ -96,5 +145,13 @@ footer p {
     .submeniu {
         position: static;
         min-width: 100%;
+    }
+
+    .lista-produse {
+        flex-direction: column;
+    }
+
+    .card-produs, .card-produs-similar {
+        width: 100%;
     }
 }

@@ -147,6 +147,9 @@ EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD')
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL')
 
 
+NR_PRODUSE_SIMILARE = 4
+STOC_MIN = 5
+
 DATE_FIRMA = {
     "nume": "HypertrophyLab SRL",
     "an_infiintare": 2026,

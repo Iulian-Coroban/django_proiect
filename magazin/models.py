@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.contrib.postgres.fields import ArrayField
+from django.urls import reverse
 
 class Categorie(models.Model):
     nume_categorie = models.CharField(
@@ -128,6 +129,13 @@ class ProgramAntrenament(models.Model):
         blank=True,
         help_text="imaginea reprezentativa a programului de antrenament."
     )
+    stoc = models.PositiveIntegerField(default=10)
+    taguri = ArrayField(
+        models.CharField(max_length=30),
+        default=list,
+        blank=True,
+        help_text="lista de taguri, ex: hipertrofie, forta, acasa."
+    )
 
     data_adaugare = models.DateTimeField(auto_now_add=True)
 
@@ -153,6 +161,9 @@ class ProgramAntrenament(models.Model):
 
     def __str__(self):
         return f"{self.nume} - {self.pret} ron"
+
+    def get_absolute_url(self):
+        return reverse('detaliu_produs', args=[self.id])
 
 
 class Recenzie(models.Model):
