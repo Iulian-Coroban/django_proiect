@@ -1,0 +1,18 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | {{ site_title }}{% endblock %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/admin_custom.css' %}">
+{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+    <img src="{% static 'imagini/logo.svg' %}" alt="HypertrophyLab" class="logo-header">
+    <a href="{% url 'admin:index' %}">{{ site_header }}</a>
+</div>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

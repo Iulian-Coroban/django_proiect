@@ -1,0 +1,29 @@
+body {
+    background: #f4f1ec;
+}
+
+#header {
+    background: #2a2550;
+}
+
+#branding h1, #branding a:link, #branding a:visited {
+    color: #ffffff;
+}
+
+.logo-header {
+    height: 30px;
+    vertical-align: middle;
+    margin-right: 8px;
+}
+
+#nav-sidebar {
+    background: #2a2550;
+}
+
+ol.breadcrumbs {
+    background: #3d3680;
+}
+
+#changelist tbody tr.selected {
+    background-color: #ffe8a3;
+}
