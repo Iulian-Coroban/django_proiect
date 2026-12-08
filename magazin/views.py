@@ -6,19 +6,22 @@ from django.contrib import messages
 from django.contrib.auth import login as autentifica_utilizator, logout as delogheaza_utilizator, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
+from django.urls import reverse
+from django.utils import timezone
 import datetime
 import json
 import os
 import time
-from django.core.mail import send_mail
+from django.core.mail import send_mail, EmailMultiAlternatives
+from email.mime.image import MIMEImage
 import logging
 from django.template.loader import render_to_string
 from weasyprint import HTML
-from .models import ProgramAntrenament, Categorie, TipMesaj, Departament, Profil
+from .models import ProgramAntrenament, Categorie, TipMesaj, Departament, Profil, Utilizator
 from .forms import (
     FiltruProduseForm, ContactForm, genereaza_cod_cerere,
     calculeaza_varsta_ani_luni, proceseaza_mesaj_html, AdaugaProgramForm,
-    InregistrareForm, LoginForm, ActualizeazaDateForm
+    InregistrareForm, LoginForm, ActualizeazaDateForm, genereaza_cod_confirmare
 )
 
 logger = logging.getLogger(__name__)
@@ -244,6 +247,10 @@ def construieste_querystring(request, sort, coloana, taguri, pagina=None):
 
 def filtreaza_sorteaza_pagineaza(request, programe, categorie=None):
     coloana_bruta = request.GET.get('coloana')
+    sort_brut_log = request.GET.get('sort')
+    taguri_log = request.GET.getlist('tag')
+    logger.debug(f"Calcul filtre produse: coloana={coloana_bruta}, sort={sort_brut_log}, taguri={taguri_log}")
+
     coloana = coloana_bruta if coloana_bruta in COLOANE_PERMISE else 'nume'
     if coloana_bruta and coloana_bruta not in COLOANE_PERMISE:
         messages.error(request, f"coloana de sortare '{coloana_bruta}' nu este valida; s-a folosit 'nume'.")
@@ -405,6 +412,7 @@ def detaliu_produs(request, id_program):
     Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
     program = get_object_or_404(ProgramAntrenament, id=id_program)
 
+    logger.debug(f"Detalii produs {program.id}: stoc={program.stoc}, nr_taguri={len(program.taguri)}")
     messages.debug(request, f"Programul {program.id} are stoc {program.stoc} si {len(program.taguri)} taguri.")
 
     if program.stoc < settings.STOC_MIN:
@@ -438,7 +446,11 @@ def asigura_folder(cale):
     try:
         os.listdir(cale)
     except FileNotFoundError:
-        os.makedirs(cale)
+        try:
+            os.makedirs(cale)
+        except OSError as e:
+            logger.critical(f"Nu s-a putut crea folderul {cale}: {e}")
+            raise
 
 
 def salveaza_mesaj_contact(request, form):
@@ -481,8 +493,12 @@ def salveaza_mesaj_contact(request, form):
     sufix = '_urgent' if date['urgent'] else ''
     nume_fisier = f"mesaj_{timestamp}{sufix}.json"
     cale_fisier = os.path.join(folder_departament, nume_fisier)
-    with open(cale_fisier, 'w', encoding='utf-8') as fisier_json:
-        json.dump(date, fisier_json, ensure_ascii=False, indent=2, default=str)
+    try:
+        with open(cale_fisier, 'w', encoding='utf-8') as fisier_json:
+            json.dump(date, fisier_json, ensure_ascii=False, indent=2, default=str)
+    except OSError as e:
+        logger.critical(f"Eroare critica la salvarea mesajului de contact in {cale_fisier}: {e}")
+        raise
 
     return cale_fisier
 
@@ -586,14 +602,17 @@ def pagina_in_lucru(request):
 
 
 def trimite_email():
-    send_mail(
-        subject='Salutare!',
-        message='Salut. Ce mai faci?',
-        html_message='<h1>Salut</h1><p>Ce mai faci?</p>',
-        from_email='program.antrenament.ic@gmail.com',
-        recipient_list=['iulian.coroban62@gmail.com'],
-        fail_silently=False,
-    )
+    try:
+        send_mail(
+            subject='Salutare!',
+            message='Salut. Ce mai faci?',
+            html_message='<h1>Salut</h1><p>Ce mai faci?</p>',
+            from_email='program.antrenament.ic@gmail.com',
+            recipient_list=['iulian.coroban62@gmail.com'],
+            fail_silently=False,
+        )
+    except Exception as e:
+        logger.error(f"Eroare la trimiterea emailului de salut: {e}")
 
 
 
@@ -631,12 +650,45 @@ def construieste_date_sesiune(utilizator):
     return date
 
 
+def trimite_email_confirmare(request, utilizator):
+    link_confirmare = request.build_absolute_uri(reverse('confirma_email', args=[utilizator.cod]))
+    context = {
+        'utilizator': utilizator,
+        'link_confirmare': link_confirmare,
+        'ore_valabilitate': settings.VALABILITATE_COD_ORE,
+    }
+    text_simplu = render_to_string('magazin/email/confirmare_email.txt', context)
+    html = render_to_string('magazin/email/confirmare_email.html', context)
+
+    email = EmailMultiAlternatives(
+        subject='Bine ai venit la HypertrophyLab - confirma adresa de email',
+        body=text_simplu,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[utilizator.email],
+    )
+    email.attach_alternative(html, 'text/html')
+
+    cale_logo = os.path.join(settings.BASE_DIR, 'magazin', 'static', 'imagini', 'logo.png')
+    with open(cale_logo, 'rb') as fisier_logo:
+        imagine_logo = MIMEImage(fisier_logo.read())
+    imagine_logo.add_header('Content-ID', '<logo_hypertrophylab>')
+    imagine_logo.add_header('Content-Disposition', 'inline', filename='logo.png')
+    email.attach(imagine_logo)
+
+    try:
+        email.send(fail_silently=False)
+    except Exception as e:
+        logger.error(f"Eroare la trimiterea emailului de confirmare catre {utilizator.email}: {e}")
+
+
 def inregistrare(request):
     if request.method == 'POST':
         form = InregistrareForm(request.POST)
         if form.is_valid():
-            form.save()
-            messages.success(request, "Contul a fost creat cu succes. Va puteti autentifica.")
+            utilizator = form.save()
+            trimite_email_confirmare(request, utilizator)
+            logger.info(f"Utilizator nou inregistrat: {utilizator.username}")
+            messages.success(request, "Contul a fost creat cu succes. Verificati emailul pentru a confirma adresa.")
             return redirect('login')
         else:
             messages.error(request, "Formularul de inregistrare contine erori.")
@@ -646,6 +698,7 @@ def inregistrare(request):
 
 
 def autentificare(request):
+    utilizator_neconfirmat = None
     if request.method == 'POST':
         form = LoginForm(request, data=request.POST)
         if form.is_valid():
@@ -659,10 +712,50 @@ def autentificare(request):
             messages.success(request, f"Bine ai venit, {utilizator.username}!")
             return redirect('profil')
         else:
+            utilizator_candidat = form.get_user()
+            if utilizator_candidat and not utilizator_candidat.email_confirmat:
+                utilizator_neconfirmat = utilizator_candidat
+                logger.warning(f"Tentativa de login cu email neconfirmat: {utilizator_candidat.username}")
+            else:
+                logger.warning(f"Autentificare esuata pentru username={request.POST.get('username')}")
             messages.error(request, "Autentificare esuata. Verificati numele de utilizator si parola.")
     else:
         form = LoginForm(request)
-    return render(request, 'magazin/login.html', {'form': form})
+    return render(request, 'magazin/login.html', {'form': form, 'utilizator_neconfirmat': utilizator_neconfirmat})
+
+
+def confirma_email(request, cod):
+    try:
+        utilizator = Utilizator.objects.get(cod=cod)
+    except Utilizator.DoesNotExist:
+        return render(request, 'magazin/confirmare_email.html', {'stare': 'invalid'})
+
+    if utilizator.email_confirmat:
+        return render(request, 'magazin/confirmare_email.html', {'stare': 'deja_confirmat', 'utilizator': utilizator})
+
+    limita = utilizator.cod_generat_la + datetime.timedelta(hours=settings.VALABILITATE_COD_ORE)
+    if timezone.now() > limita:
+        return render(request, 'magazin/confirmare_email.html', {'stare': 'expirat', 'utilizator': utilizator})
+
+    utilizator.email_confirmat = True
+    utilizator.save()
+    logger.info(f"Email confirmat pentru utilizatorul {utilizator.username}")
+    messages.success(request, "Adresa de email a fost confirmata cu succes.")
+    return render(request, 'magazin/confirmare_email.html', {'stare': 'confirmat', 'utilizator': utilizator})
+
+
+def retrimite_confirmare(request, username):
+    utilizator = get_object_or_404(Utilizator, username=username)
+    if utilizator.email_confirmat:
+        messages.info(request, "Adresa de email a fost deja confirmata.")
+        return redirect('login')
+
+    utilizator.cod = genereaza_cod_confirmare()
+    utilizator.cod_generat_la = timezone.now()
+    utilizator.save()
+    trimite_email_confirmare(request, utilizator)
+    messages.success(request, "Un nou email de confirmare a fost trimis.")
+    return redirect('login')
 
 
 def delogare(request):

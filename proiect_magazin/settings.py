@@ -156,8 +156,86 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL')
 NR_PRODUSE_SIMILARE = 4
 STOC_MIN = 5
 PROD_PER_PAG = 6
+VALABILITATE_COD_ORE = 24
 
 MESSAGE_LEVEL = message_constants.DEBUG
+
+LOGS_DIR = BASE_DIR / 'logs'
+try:
+    os.listdir(LOGS_DIR)
+except FileNotFoundError:
+    os.makedirs(LOGS_DIR)
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {
+            'format': '{levelname} {message}',
+            'style': '{',
+        },
+        'verbose': {
+            'format': '{levelname} {asctime} {module} {funcName} {lineno} {process:d} {message}',
+            'style': '{',
+        },
+    },
+    'filters': {
+        'doar_debug': {'()': 'magazin.log_filters.FiltruNivelExact', 'nivel': 'DEBUG'},
+        'doar_info': {'()': 'magazin.log_filters.FiltruNivelExact', 'nivel': 'INFO'},
+        'doar_warning': {'()': 'magazin.log_filters.FiltruNivelExact', 'nivel': 'WARNING'},
+        'doar_error': {'()': 'magazin.log_filters.FiltruNivelExact', 'nivel': 'ERROR'},
+        'doar_critical': {'()': 'magazin.log_filters.FiltruNivelExact', 'nivel': 'CRITICAL'},
+    },
+    'handlers': {
+        'consola': {
+            'level': 'WARNING',
+            'class': 'logging.StreamHandler',
+            'formatter': 'simple',
+        },
+        'fisier_debug': {
+            'level': 'DEBUG',
+            'class': 'logging.FileHandler',
+            'filename': LOGS_DIR / 'debug.log',
+            'formatter': 'verbose',
+            'filters': ['doar_debug'],
+        },
+        'fisier_info': {
+            'level': 'DEBUG',
+            'class': 'logging.FileHandler',
+            'filename': LOGS_DIR / 'info.log',
+            'formatter': 'verbose',
+            'filters': ['doar_info'],
+        },
+        'fisier_warning': {
+            'level': 'DEBUG',
+            'class': 'logging.FileHandler',
+            'filename': LOGS_DIR / 'warning.log',
+            'formatter': 'verbose',
+            'filters': ['doar_warning'],
+        },
+        'fisier_error': {
+            'level': 'DEBUG',
+            'class': 'logging.FileHandler',
+            'filename': LOGS_DIR / 'error.log',
+            'formatter': 'verbose',
+            'filters': ['doar_error'],
+        },
+        'fisier_critical': {
+            'level': 'DEBUG',
+            'class': 'logging.FileHandler',
+            'filename': LOGS_DIR / 'critical.log',
+            'formatter': 'verbose',
+            'filters': ['doar_critical'],
+        },
+    },
+    'loggers': {
+        'magazin': {
+            'handlers': ['consola', 'fisier_debug', 'fisier_info', 'fisier_warning', 'fisier_error', 'fisier_critical'],
+            'level': 'DEBUG',
+            'propagate': True,
+        },
+    },
+}
 
 DATE_FIRMA = {
     "nume": "HypertrophyLab SRL",

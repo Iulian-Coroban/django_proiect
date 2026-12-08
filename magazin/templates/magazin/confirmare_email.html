@@ -1,0 +1,24 @@
+{% extends 'magazin/baza.html' %}
+
+{% block title %}Confirmare email - HypertrophyLab{% endblock %}
+
+{% block content %}
+<section>
+    {% if stare == 'confirmat' %}
+    <h2>Bine ai venit, {{ utilizator.first_name }}!</h2>
+    <p>Adresa ta de email a fost confirmata cu succes. Acum te poti autentifica, iti poti completa profilul, poti adauga programe la favorite si poti trimite intrebari despre produse.</p>
+    <p><a href="{% url 'profil' %}" class="buton-link">Mergi la profil</a></p>
+    {% elif stare == 'deja_confirmat' %}
+    <h2>Email deja confirmat</h2>
+    <p>Adresa de email a acestui cont a fost confirmata anterior.</p>
+    <p><a href="{% url 'login' %}">Autentifică-te</a></p>
+    {% elif stare == 'expirat' %}
+    <h2>Linkul a expirat</h2>
+    <p>Linkul de confirmare nu mai este valabil. Poti solicita un email nou de confirmare.</p>
+    <p><a href="{% url 'retrimite_confirmare' utilizator.username %}" class="buton-link">Retrimite emailul de confirmare</a></p>
+    {% else %}
+    <h2>Link invalid</h2>
+    <p>Linkul de confirmare nu este valid.</p>
+    {% endif %}
+</section>
+{% endblock %}

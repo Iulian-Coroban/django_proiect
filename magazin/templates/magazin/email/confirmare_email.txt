@@ -1,0 +1,9 @@
+Bine ai venit la HypertrophyLab, {{ utilizator.first_name }}!
+
+Salut, {{ utilizator.first_name }} {{ utilizator.last_name }} ({{ utilizator.username }}),
+
+Contul tau a fost creat cu succes. Pentru a-l activa, confirma adresa de email accesand linkul de mai jos:
+
+{{ link_confirmare }}
+
+Linkul este valabil {{ ore_valabilitate }} ore de la trimiterea acestui email.

@@ -10,5 +10,8 @@
         {{ form.as_p }}
         <button type="submit">Autentifică-te</button>
     </form>
+    {% if utilizator_neconfirmat %}
+    <p><a href="{% url 'retrimite_confirmare' utilizator_neconfirmat.username %}" class="buton-link">Retrimite emailul de confirmare</a></p>
+    {% endif %}
 </section>
 {% endblock %}

@@ -4,6 +4,7 @@ import string
 import datetime
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
+from django.utils import timezone
 from .models import ProgramAntrenament, Antrenor, TipMesaj, Departament, TipMesajDepartament, Utilizator, Profil
 
 GRUPE_MUSCULARE = ['piept', 'spate', 'umeri', 'biceps', 'triceps', 'picioare', 'fesieri', 'abdomen', 'gambe', 'trapez']
@@ -538,6 +539,10 @@ def validator_tara(valoare):
 CAMPURI_PROFIL = ['judet', 'oras', 'strada', 'cod_postal']
 
 
+def genereaza_cod_confirmare():
+    return ''.join(random.choices(string.ascii_letters + string.digits, k=40))
+
+
 class InregistrareForm(UserCreationForm):
     email = forms.EmailField(
         label="E-mail",
@@ -579,8 +584,11 @@ class InregistrareForm(UserCreationForm):
         }
 
     def save(self, commit=True):
-        utilizator = super().save(commit=commit)
+        utilizator = super().save(commit=False)
+        utilizator.cod = genereaza_cod_confirmare()
+        utilizator.cod_generat_la = timezone.now()
         if commit:
+            utilizator.save()
             date_profil = {camp: self.cleaned_data.get(camp) for camp in CAMPURI_PROFIL}
             if any(date_profil.values()):
                 Profil.objects.create(utilizator=utilizator, **date_profil)
@@ -595,6 +603,14 @@ class LoginForm(AuthenticationForm):
         'invalid_login': 'numele de utilizator sau parola introduse sunt incorecte.',
         'inactive': 'acest cont a fost dezactivat.',
     }
+
+    def confirm_login_allowed(self, user):
+        if not user.email_confirmat:
+            raise forms.ValidationError(
+                'trebuie sa confirmati adresa de email inainte de a va autentifica.',
+                code='email_neconfirmat',
+            )
+        super().confirm_login_allowed(user)
 
 
 class ActualizeazaDateForm(forms.ModelForm):

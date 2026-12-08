@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Confirmare email</title>
+</head>
+<body style="font-family: Arial, sans-serif; color: #222222;">
+    <img src="cid:logo_hypertrophylab" alt="HypertrophyLab" width="60" height="60"><br><br>
+    <h2 style="color: #2a2550;">Bine ai venit la HypertrophyLab, {{ utilizator.first_name }}!</h2>
+    <p>Salut, {{ utilizator.first_name }} {{ utilizator.last_name }} (<strong>{{ utilizator.username }}</strong>),</p>
+    <p>Contul tau a fost creat cu succes. Pentru a-l activa, confirma adresa de email apasand pe linkul de mai jos:</p>
+    <p><a href="{{ link_confirmare }}" style="color: #ff5733;">{{ link_confirmare }}</a></p>
+    <p>Linkul este valabil {{ ore_valabilitate }} ore de la trimiterea acestui email.</p>
+</body>
+</html>

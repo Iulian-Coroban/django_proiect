@@ -10,6 +10,9 @@ class Utilizator(AbstractUser):
     telefon = models.CharField(max_length=15)
     data_nasterii = models.DateField()
     tara = models.CharField(max_length=50)
+    cod = models.CharField(max_length=100, null=True, blank=True)
+    cod_generat_la = models.DateTimeField(null=True, blank=True)
+    email_confirmat = models.BooleanField(default=False)
 
     REQUIRED_FIELDS = ['email', 'telefon', 'data_nasterii', 'tara']
 
