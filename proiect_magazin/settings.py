@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 from pathlib import Path
 import os
 from dotenv import load_dotenv
+from django.contrib.messages import constants as message_constants
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -151,6 +152,8 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL')
 NR_PRODUSE_SIMILARE = 4
 STOC_MIN = 5
 PROD_PER_PAG = 6
+
+MESSAGE_LEVEL = message_constants.DEBUG
 
 DATE_FIRMA = {
     "nume": "HypertrophyLab SRL",

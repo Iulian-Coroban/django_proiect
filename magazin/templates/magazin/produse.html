@@ -14,6 +14,12 @@
     <h2>Programele noastre de antrenament</h2>
     {% endif %}
 
+    <form method="get" class="formular-filtre">
+        {{ form.as_p }}
+        <button type="submit">Filtrează</button>
+        <button type="button" class="buton-reset" onclick="confirmaResetareFiltre()">Resetează filtrele</button>
+    </form>
+
     {% if taguri_active %}
     <div class="taguri-active">
         {% for tag in taguri_active %}
@@ -42,7 +48,11 @@
         {% if querystring_urmatoare %}<a href="?{{ querystring_urmatoare }}">Pagina următoare &raquo;</a>{% endif %}
     </div>
 
-    <div class="lista-produse">
+    {% if not programe %}
+    <p>Niciun produs gasit pentru criteriile selectate.</p>
+    {% endif %}
+
+    <div class="lista-produse" style="display: grid; grid-template-columns: repeat({{ nr_coloane }}, 1fr); gap: 20px;">
         {% for program in programe %}
         <div class="card-produs{% if program.stoc < stoc_min %} stoc-limitat{% endif %}" style="border-left: 6px solid {{ program.categorie.culoare }};">
             {% if program.imagine %}
@@ -77,4 +87,12 @@
         {% if querystring_urmatoare %}<a href="?{{ querystring_urmatoare }}">Pagina următoare &raquo;</a>{% endif %}
     </div>
 </section>
+
+<script>
+function confirmaResetareFiltre() {
+    if (confirm('Sigur vrei sa resetezi toate filtrele? Vei pierde selectiile curente.')) {
+        window.location.href = window.location.pathname;
+    }
+}
+</script>
 {% endblock %}

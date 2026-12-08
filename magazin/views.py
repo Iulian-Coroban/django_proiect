@@ -1,13 +1,15 @@
 from django.shortcuts import render, get_object_or_404
-from django.http import HttpResponse, HttpResponseBadRequest, QueryDict
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.conf import settings
 from django.core.paginator import Paginator
+from django.contrib import messages
 import datetime
 from django.core.mail import send_mail
 import logging
 from django.template.loader import render_to_string
 from weasyprint import HTML
 from .models import ProgramAntrenament, Categorie
+from .forms import FiltruProduseForm
 
 logger = logging.getLogger(__name__)
 
@@ -215,36 +217,109 @@ COLOANE_PERMISE = ['nume', 'pret', 'zile_pe_saptamana']
 TAGURI_DISPONIBILE = ['hipertrofie', 'forta', 'rezistenta', 'acasa', 'sala', 'incepatori', 'split', 'full body', 'volum mare']
 
 
-def construieste_querystring(sort, coloana, taguri, pagina=None):
-    parametri = QueryDict(mutable=True)
+def construieste_querystring(request, sort, coloana, taguri, pagina=None):
+    parametri = request.GET.copy()
     parametri['sort'] = sort
     parametri['coloana'] = coloana
+    if 'tag' in parametri:
+        del parametri['tag']
     for tag in taguri:
         parametri.appendlist('tag', tag)
     if pagina:
         parametri['pagina'] = pagina
+    elif 'pagina' in parametri:
+        del parametri['pagina']
     return parametri.urlencode()
 
 
-def filtreaza_sorteaza_pagineaza(request, programe):
-    coloana = request.GET.get('coloana')
-    if coloana not in COLOANE_PERMISE:
-        coloana = 'nume'
+def filtreaza_sorteaza_pagineaza(request, programe, categorie=None):
+    coloana_bruta = request.GET.get('coloana')
+    coloana = coloana_bruta if coloana_bruta in COLOANE_PERMISE else 'nume'
+    if coloana_bruta and coloana_bruta not in COLOANE_PERMISE:
+        messages.error(request, f"coloana de sortare '{coloana_bruta}' nu este valida; s-a folosit 'nume'.")
 
-    sort = request.GET.get('sort')
-    if sort not in ('a', 'd'):
-        sort = 'a'
+    sort_brut = request.GET.get('sort')
+    sort = sort_brut if sort_brut in ('a', 'd') else 'a'
+    if sort_brut and sort_brut not in ('a', 'd'):
+        messages.error(request, f"directia de sortare '{sort_brut}' nu este valida; s-a folosit crescator.")
+
+    if coloana_bruta:
+        messages.info(request, f"Sortare aplicata după coloana '{coloana}' ({'crescator' if sort == 'a' else 'descrescator'}).")
 
     taguri_active = request.GET.getlist('tag')
-
     if taguri_active:
+        messages.info(request, f"Filtrare aplicata după {len(taguri_active)} tag(uri).")
         programe = programe.filter(taguri__contains=taguri_active)
+
+    nume_categorie_curenta = categorie.nume_categorie if categorie else None
+    form = FiltruProduseForm(request.GET if request.GET else None, nume_categorie_curenta=nume_categorie_curenta)
+
+    produse_per_pagina = settings.PROD_PER_PAG
+    nr_coloane = 3
+    filtre_formular_aplicate = False
+
+    if form.is_bound and form.is_valid():
+        date = form.cleaned_data
+
+        if form.categorie_manipulata:
+            messages.error(request, "Categoria transmisa prin formular nu corespunde paginii curente; valoarea a fost ignorata.")
+
+        if date.get('nume'):
+            programe = programe.filter(nume__icontains=date['nume'])
+            filtre_formular_aplicate = True
+        if date.get('dificultate'):
+            programe = programe.filter(dificultate=date['dificultate'])
+            filtre_formular_aplicate = True
+        if date.get('disponibil'):
+            programe = programe.filter(disponibil=True)
+            filtre_formular_aplicate = True
+        if date.get('zile_pe_saptamana') is not None:
+            programe = programe.filter(zile_pe_saptamana=date['zile_pe_saptamana'])
+            filtre_formular_aplicate = True
+        if date.get('pret_min') is not None:
+            programe = programe.filter(pret__gte=date['pret_min'])
+            filtre_formular_aplicate = True
+        if date.get('pret_max') is not None:
+            programe = programe.filter(pret__lte=date['pret_max'])
+            filtre_formular_aplicate = True
+        if date.get('stoc_min') is not None:
+            programe = programe.filter(stoc__gte=date['stoc_min'])
+            filtre_formular_aplicate = True
+        if date.get('grupa_musculara'):
+            programe = programe.filter(grupe_musculare__contains=[date['grupa_musculara']])
+            filtre_formular_aplicate = True
+        if date.get('adaugat_dupa'):
+            programe = programe.filter(data_adaugare__date__gte=date['adaugat_dupa'])
+            filtre_formular_aplicate = True
+        if date.get('antrenor'):
+            programe = programe.filter(antrenor=date['antrenor'])
+            filtre_formular_aplicate = True
+
+        if date.get('produse_per_pagina'):
+            produse_per_pagina = int(date['produse_per_pagina'])
+        if date.get('nr_coloane'):
+            nr_coloane = int(date['nr_coloane'])
+
+        valoare_anterioara = request.session.get('produse_per_pagina')
+        if valoare_anterioara is not None and valoare_anterioara != produse_per_pagina:
+            messages.warning(request, "Ati schimbat numarul de produse pe pagina; e posibil sa fi sarit peste unele produse sau sa le vedeti din nou pe cele deja vizualizate.")
+        request.session['produse_per_pagina'] = produse_per_pagina
+    elif form.is_bound and not form.is_valid():
+        messages.error(request, "Filtrele introduse sunt invalide; au fost ignorate.")
 
     ordine = coloana if sort == 'a' else f'-{coloana}'
     programe = programe.order_by(ordine)
 
-    paginator = Paginator(programe, settings.PROD_PER_PAG)
+    paginator = Paginator(programe, produse_per_pagina)
     pagina = paginator.get_page(request.GET.get('pagina'))
+
+    messages.debug(request, f"Numar de produse gasite inainte de paginare: {paginator.count}.")
+
+    if taguri_active or filtre_formular_aplicate:
+        if paginator.count > 0:
+            messages.success(request, f"Filtrarea a returnat {paginator.count} produse.")
+        else:
+            messages.warning(request, "Nu exista programe care sa corespunda filtrelor selectate.")
 
     for program in pagina.object_list:
         taguri_program = []
@@ -252,7 +327,7 @@ def filtreaza_sorteaza_pagineaza(request, programe):
             taguri_dupa_click = taguri_active if tag in taguri_active else taguri_active + [tag]
             taguri_program.append({
                 'nume': tag,
-                'querystring': construieste_querystring(sort, coloana, taguri_dupa_click)
+                'querystring': construieste_querystring(request, sort, coloana, taguri_dupa_click)
             })
         program.taguri_cu_link = taguri_program
 
@@ -261,7 +336,7 @@ def filtreaza_sorteaza_pagineaza(request, programe):
         taguri_ramase = [t for t in taguri_active if t != tag]
         taguri_active_cu_link.append({
             'nume': tag,
-            'querystring': construieste_querystring(sort, coloana, taguri_ramase)
+            'querystring': construieste_querystring(request, sort, coloana, taguri_ramase)
         })
 
     taguri_disponibile_cu_link = []
@@ -269,21 +344,21 @@ def filtreaza_sorteaza_pagineaza(request, programe):
         if tag not in taguri_active:
             taguri_disponibile_cu_link.append({
                 'nume': tag,
-                'querystring': construieste_querystring(sort, coloana, taguri_active + [tag])
+                'querystring': construieste_querystring(request, sort, coloana, taguri_active + [tag])
             })
 
     linkuri_sortare = {}
     for camp in COLOANE_PERMISE:
         sens_nou = 'd' if (coloana == camp and sort == 'a') else 'a'
-        linkuri_sortare[camp] = construieste_querystring(sens_nou, camp, taguri_active)
+        linkuri_sortare[camp] = construieste_querystring(request, sens_nou, camp, taguri_active)
 
     querystring_anterioara = None
     if pagina.has_previous():
-        querystring_anterioara = construieste_querystring(sort, coloana, taguri_active, pagina.previous_page_number())
+        querystring_anterioara = construieste_querystring(request, sort, coloana, taguri_active, pagina.previous_page_number())
 
     querystring_urmatoare = None
     if pagina.has_next():
-        querystring_urmatoare = construieste_querystring(sort, coloana, taguri_active, pagina.next_page_number())
+        querystring_urmatoare = construieste_querystring(request, sort, coloana, taguri_active, pagina.next_page_number())
 
     return {
         'programe': pagina.object_list,
@@ -297,6 +372,8 @@ def filtreaza_sorteaza_pagineaza(request, programe):
         'querystring_anterioara': querystring_anterioara,
         'querystring_urmatoare': querystring_urmatoare,
         'stoc_min': settings.STOC_MIN,
+        'form': form,
+        'nr_coloane': nr_coloane,
     }
 
 
@@ -309,7 +386,7 @@ def lista_produse(request):
 def produse_categorie(request, nume_categorie):
     Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
     categorie = get_object_or_404(Categorie, nume_categorie=nume_categorie)
-    context = filtreaza_sorteaza_pagineaza(request, ProgramAntrenament.objects.filter(categorie=categorie))
+    context = filtreaza_sorteaza_pagineaza(request, ProgramAntrenament.objects.filter(categorie=categorie), categorie=categorie)
     context['categorie'] = categorie
     return render(request, 'magazin/produse.html', context)
 
@@ -318,14 +395,22 @@ def detaliu_produs(request, id_program):
     Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
     program = get_object_or_404(ProgramAntrenament, id=id_program)
 
+    messages.debug(request, f"Programul {program.id} are stoc {program.stoc} si {len(program.taguri)} taguri.")
+
+    if program.stoc < settings.STOC_MIN:
+        messages.warning(request, f"Stoc limitat pentru acest produs ({program.stoc} bucati ramase).")
+
     taguri_program = []
     for tag in program.taguri:
         taguri_program.append({
             'nume': tag,
-            'querystring': construieste_querystring('a', 'nume', [tag])
+            'querystring': construieste_querystring(request, 'a', 'nume', [tag])
         })
 
     produse_similare = ProgramAntrenament.objects.filter(categorie=program.categorie).exclude(id=program.id).order_by('?')[:settings.NR_PRODUSE_SIMILARE]
+
+    if produse_similare:
+        messages.success(request, f"Au fost identificate {len(produse_similare)} produse similare in aceeasi categorie.")
 
     context = {
         'program': program,

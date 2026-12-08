@@ -40,6 +40,22 @@
         </nav>
     </header>
     
+    {% if messages %}
+    <ul class="mesaje">
+        {% for message in messages %}
+        <li class="mesaj {{ message.tags }}">
+            {% if message.tags == 'debug' %}<i class="fa-solid fa-bug"></i>
+            {% elif message.tags == 'info' %}<i class="fa-solid fa-circle-info"></i>
+            {% elif message.tags == 'success' %}<i class="fa-solid fa-circle-check"></i>
+            {% elif message.tags == 'warning' %}<i class="fa-solid fa-triangle-exclamation"></i>
+            {% elif message.tags == 'error' %}<i class="fa-solid fa-circle-xmark"></i>
+            {% endif %}
+            {{ message }}
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+
     <main>
         {% block content %}
         {% endblock %}
