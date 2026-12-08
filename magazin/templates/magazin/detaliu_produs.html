@@ -4,7 +4,7 @@
 {% block title %}{{ program.nume }} - HypertrophyLab{% endblock %}
 
 {% block content %}
-<section class="detaliu-produs{% if program.stoc < stoc_min %} stoc-limitat{% endif %}">
+<section class="detaliu-produs{% if program.stoc < stoc_min %} stoc-limitat{% endif %}" style="border-left: 6px solid {{ program.categorie.culoare }};">
     {% if program.imagine %}
         <img src="{{ program.imagine.url }}" alt="{{ program.nume }}">
     {% else %}
@@ -16,7 +16,11 @@
     <p class="mesaj-stoc-limitat">Stoc limitat</p>
     {% endif %}
 
-    <p>Categorie: {{ program.categorie.nume_categorie }}</p>
+    <p>Categorie:
+        <a href="{% url 'produse_categorie' program.categorie.nume_categorie %}" style="color: {{ program.categorie.culoare }};">
+            <i class="fa-solid {{ program.categorie.sigla }}"></i> {{ program.categorie.nume_categorie }}
+        </a>
+    </p>
     <p>Antrenor: {% if program.antrenor %}{{ program.antrenor.nume_complet }}{% else %}-{% endif %}</p>
     <p>Dificultate: {{ program.dificultate }}</p>
     <p>Preț: {{ program.pret }} RON</p>

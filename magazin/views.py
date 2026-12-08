@@ -1,12 +1,13 @@
 from django.shortcuts import render, get_object_or_404
 from django.http import HttpResponse, HttpResponseBadRequest, QueryDict
 from django.conf import settings
+from django.core.paginator import Paginator
 import datetime
 from django.core.mail import send_mail
 import logging
 from django.template.loader import render_to_string
 from weasyprint import HTML
-from .models import ProgramAntrenament
+from .models import ProgramAntrenament, Categorie
 
 logger = logging.getLogger(__name__)
 
@@ -214,18 +215,18 @@ COLOANE_PERMISE = ['nume', 'pret', 'zile_pe_saptamana']
 TAGURI_DISPONIBILE = ['hipertrofie', 'forta', 'rezistenta', 'acasa', 'sala', 'incepatori', 'split', 'full body', 'volum mare']
 
 
-def construieste_querystring(sort, coloana, taguri):
+def construieste_querystring(sort, coloana, taguri, pagina=None):
     parametri = QueryDict(mutable=True)
     parametri['sort'] = sort
     parametri['coloana'] = coloana
     for tag in taguri:
         parametri.appendlist('tag', tag)
+    if pagina:
+        parametri['pagina'] = pagina
     return parametri.urlencode()
 
 
-def lista_produse(request):
-    Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
-
+def filtreaza_sorteaza_pagineaza(request, programe):
     coloana = request.GET.get('coloana')
     if coloana not in COLOANE_PERMISE:
         coloana = 'nume'
@@ -236,14 +237,16 @@ def lista_produse(request):
 
     taguri_active = request.GET.getlist('tag')
 
-    programe = ProgramAntrenament.objects.all()
     if taguri_active:
         programe = programe.filter(taguri__contains=taguri_active)
 
     ordine = coloana if sort == 'a' else f'-{coloana}'
-    programe = list(programe.order_by(ordine))
+    programe = programe.order_by(ordine)
 
-    for program in programe:
+    paginator = Paginator(programe, settings.PROD_PER_PAG)
+    pagina = paginator.get_page(request.GET.get('pagina'))
+
+    for program in pagina.object_list:
         taguri_program = []
         for tag in program.taguri:
             taguri_dupa_click = taguri_active if tag in taguri_active else taguri_active + [tag]
@@ -274,15 +277,40 @@ def lista_produse(request):
         sens_nou = 'd' if (coloana == camp and sort == 'a') else 'a'
         linkuri_sortare[camp] = construieste_querystring(sens_nou, camp, taguri_active)
 
-    context = {
-        'programe': programe,
+    querystring_anterioara = None
+    if pagina.has_previous():
+        querystring_anterioara = construieste_querystring(sort, coloana, taguri_active, pagina.previous_page_number())
+
+    querystring_urmatoare = None
+    if pagina.has_next():
+        querystring_urmatoare = construieste_querystring(sort, coloana, taguri_active, pagina.next_page_number())
+
+    return {
+        'programe': pagina.object_list,
+        'pagina': pagina,
+        'paginator': paginator,
         'sort': sort,
         'coloana': coloana,
         'taguri_active': taguri_active_cu_link,
         'taguri_disponibile': taguri_disponibile_cu_link,
         'linkuri_sortare': linkuri_sortare,
+        'querystring_anterioara': querystring_anterioara,
+        'querystring_urmatoare': querystring_urmatoare,
         'stoc_min': settings.STOC_MIN,
     }
+
+
+def lista_produse(request):
+    Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
+    context = filtreaza_sorteaza_pagineaza(request, ProgramAntrenament.objects.all())
+    return render(request, 'magazin/produse.html', context)
+
+
+def produse_categorie(request, nume_categorie):
+    Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
+    categorie = get_object_or_404(Categorie, nume_categorie=nume_categorie)
+    context = filtreaza_sorteaza_pagineaza(request, ProgramAntrenament.objects.filter(categorie=categorie))
+    context['categorie'] = categorie
     return render(request, 'magazin/produse.html', context)
 
 

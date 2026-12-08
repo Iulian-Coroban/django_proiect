@@ -69,6 +69,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'magazin.context_processors.date_firma',
+                'magazin.context_processors.categorii_meniu',
             ],
         },
     },
@@ -149,6 +150,7 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL')
 
 NR_PRODUSE_SIMILARE = 4
 STOC_MIN = 5
+PROD_PER_PAG = 6
 
 DATE_FIRMA = {
     "nume": "HypertrophyLab SRL",

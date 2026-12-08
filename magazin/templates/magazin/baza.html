@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <title>{% block title %}HypertrophyLab{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/nav.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
     <header>
@@ -20,6 +21,13 @@
                 <li><a href="{% url 'despre' %}">Despre Noi</a></li>
                 <li><a href="{% url 'istoric' %}">Istoric</a></li>
                 <li><a href="{% url 'produse' %}">Produse</a></li>
+                <li><a href="#">Categorii</a>
+                    <ul class="submeniu">
+                        {% for categorie in categorii_meniu %}
+                        <li><a href="{% url 'produse_categorie' categorie.nume_categorie %}"><i class="fa-solid {{ categorie.sigla }}"></i> {{ categorie.nume_categorie }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </li>
                 <li><a href="{% url 'contact' %}">Contact</a></li>
                 <li><a href="{% url 'cos_virtual' %}">Coș Virtual</a></li>
                 <li><a href="#">Server</a>

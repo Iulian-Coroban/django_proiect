@@ -137,6 +137,19 @@ footer p {
     margin-right: 16px;
 }
 
+.header-categorie {
+    padding-left: 12px;
+    margin-bottom: 20px;
+}
+
+.paginare {
+    margin: 16px 0;
+}
+
+.paginare a {
+    margin: 0 12px;
+}
+
 @media (max-width: 768px) {
     .meniu {
         flex-direction: column;
