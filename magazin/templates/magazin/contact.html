@@ -1,0 +1,113 @@
+{% extends 'magazin/baza.html' %}
+{% load static %}
+
+{% block title %}Contact - HypertrophyLab{% endblock %}
+
+{% block content %}
+<section>
+    <h2>Contactează-ne</h2>
+
+    {% if form.non_field_errors %}
+    <div class="erori-generale">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" id="formular-contact">
+        {% csrf_token %}
+
+        <p>{{ form.nume.label_tag }} {{ form.nume }} {{ form.nume.errors }}</p>
+        <p>{{ form.prenume.label_tag }} {{ form.prenume }} <small>{{ form.prenume.help_text }}</small> {{ form.prenume.errors }}</p>
+        <p>
+            {{ form.cnp.label_tag }} {{ form.cnp }}
+            <span>cifre introduse: <span id="contor-cnp">0</span>/13</span>
+            {{ form.cnp.errors }}
+        </p>
+        <p>{{ form.data_nasterii.label_tag }} {{ form.data_nasterii }} {{ form.data_nasterii.errors }}</p>
+        <p>{{ form.email.label_tag }} {{ form.email }} {{ form.email.errors }}</p>
+        <p>{{ form.email_confirmare.label_tag }} {{ form.email_confirmare }} {{ form.email_confirmare.errors }}</p>
+        <p>{{ form.telefon.label_tag }} {{ form.telefon }} <small>{{ form.telefon.help_text }}</small> {{ form.telefon.errors }}</p>
+        <p>{{ form.tip_mesaj.label_tag }} {{ form.tip_mesaj }} {{ form.tip_mesaj.errors }}</p>
+        <p>{{ form.departament.label_tag }} {{ form.departament }} {{ form.departament.errors }}</p>
+        <p>{{ form.subiect.label_tag }} {{ form.subiect }} {{ form.subiect.errors }}</p>
+        <p>{{ form.min_zile_asteptare.label_tag }} {{ form.min_zile_asteptare }} {{ form.min_zile_asteptare.errors }}</p>
+        <p>{{ form.mesaj.label_tag }} {{ form.mesaj }} {{ form.mesaj.errors }}</p>
+
+        <p id="camp-imagine1">{{ form.imagine1.label_tag }} {{ form.imagine1 }} {{ form.imagine1.errors }}</p>
+        <p id="camp-imagine2" style="display:none;">{{ form.imagine2.label_tag }} {{ form.imagine2 }} {{ form.imagine2.errors }}</p>
+        <p id="camp-imagine3" style="display:none;">{{ form.imagine3.label_tag }} {{ form.imagine3 }} {{ form.imagine3.errors }}</p>
+        <p id="mesaj-max-imagini" style="display:none;">Ati atins numarul maxim de imagini.</p>
+
+        <p>{{ form.gdpr }} {{ form.gdpr.label_tag }} {{ form.gdpr.errors }}</p>
+
+        {{ form.cod_cerere }}
+
+        <button type="submit" id="buton-submit" disabled>Trimite</button>
+        <button type="reset" onclick="reseteazaFormular()">Resetează</button>
+    </form>
+</section>
+
+<script>
+const mapareTipDepartament = {{ mapare_tip_departament_json|safe }};
+
+function actualizeazaDepartamente() {
+    const tipSelect = document.getElementById('id_tip_mesaj');
+    const departamentSelect = document.getElementById('id_departament');
+    const valoareCurenta = departamentSelect.value;
+    const tipId = tipSelect.value;
+
+    departamentSelect.innerHTML = '';
+    const optiuneGoala = document.createElement('option');
+    optiuneGoala.value = '';
+    optiuneGoala.textContent = 'neselectat';
+    departamentSelect.appendChild(optiuneGoala);
+
+    if (mapareTipDepartament[tipId]) {
+        mapareTipDepartament[tipId].forEach(function (departament) {
+            const optiune = document.createElement('option');
+            optiune.value = departament.id;
+            optiune.textContent = departament.nume;
+            if (String(departament.id) === valoareCurenta) {
+                optiune.selected = true;
+            }
+            departamentSelect.appendChild(optiune);
+        });
+    }
+}
+
+function actualizeazaButonSubmit() {
+    document.getElementById('buton-submit').disabled = !document.getElementById('id_gdpr').checked;
+}
+
+function afiseazaCampImagine(idUrmator) {
+    const camp = document.getElementById(idUrmator);
+    if (camp) {
+        camp.style.display = 'block';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    actualizeazaDepartamente();
+    actualizeazaButonSubmit();
+    document.getElementById('id_gdpr').addEventListener('change', actualizeazaButonSubmit);
+    document.getElementById('id_imagine1').addEventListener('change', function () {
+        afiseazaCampImagine('camp-imagine2');
+    });
+    document.getElementById('id_imagine2').addEventListener('change', function () {
+        afiseazaCampImagine('camp-imagine3');
+    });
+    document.getElementById('id_imagine3').addEventListener('change', function () {
+        document.getElementById('mesaj-max-imagini').style.display = 'block';
+    });
+});
+
+function reseteazaFormular() {
+    setTimeout(function () {
+        document.getElementById('camp-imagine2').style.display = 'none';
+        document.getElementById('camp-imagine3').style.display = 'none';
+        document.getElementById('mesaj-max-imagini').style.display = 'none';
+        document.getElementById('contor-cnp').innerText = '0';
+        actualizeazaDepartamente();
+        actualizeazaButonSubmit();
+    }, 0);
+}
+</script>
+{% endblock %}

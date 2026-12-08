@@ -2,7 +2,7 @@ import csv
 from django.contrib import admin
 from django.http import HttpResponse
 from django.utils.html import format_html
-from .models import Categorie, Antrenor, Echipament, ProgramAntrenament, Recenzie
+from .models import Categorie, Antrenor, Echipament, ProgramAntrenament, Recenzie, TipMesaj, Departament, TipMesajDepartament
 
 admin.site.site_title = "HypertrophyLab Admin"
 admin.site.site_header = "HypertrophyLab - Administrare"
@@ -100,3 +100,8 @@ class ProgramAntrenamentAdmin(admin.ModelAdmin):
     @admin.action(description='Marcheaza programele selectate ca indisponibile')
     def marcheaza_indisponibil(self, request, queryset):
         queryset.update(disponibil=False)
+
+
+admin.site.register(TipMesaj)
+admin.site.register(Departament)
+admin.site.register(TipMesajDepartament)

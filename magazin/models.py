@@ -240,3 +240,39 @@ class ElementComanda(models.Model):
 
     def __str__(self):
         return f"{self.cantitate} x {self.produs.nume}"
+
+
+class Departament(models.Model):
+    nume = models.CharField(max_length=50, unique=True)
+
+    class Meta:
+        verbose_name = "departament"
+        verbose_name_plural = "departamente"
+
+    def __str__(self):
+        return self.nume
+
+
+class TipMesaj(models.Model):
+    nume = models.CharField(max_length=20, unique=True)
+    min_zile_asteptare = models.PositiveIntegerField()
+    departamente = models.ManyToManyField(Departament, through='TipMesajDepartament')
+
+    class Meta:
+        verbose_name = "tip mesaj"
+        verbose_name_plural = "tipuri mesaj"
+
+    def __str__(self):
+        return self.nume
+
+
+class TipMesajDepartament(models.Model):
+    tip_mesaj = models.ForeignKey(TipMesaj, on_delete=models.CASCADE)
+    departament = models.ForeignKey(Departament, on_delete=models.CASCADE)
+
+    class Meta:
+        verbose_name = "legatura tip mesaj - departament"
+        verbose_name_plural = "legaturi tip mesaj - departament"
+
+    def __str__(self):
+        return f"{self.tip_mesaj.nume} - {self.departament.nume}"

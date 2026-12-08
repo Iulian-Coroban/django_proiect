@@ -4,12 +4,13 @@ from django.conf import settings
 from django.core.paginator import Paginator
 from django.contrib import messages
 import datetime
+import json
 from django.core.mail import send_mail
 import logging
 from django.template.loader import render_to_string
 from weasyprint import HTML
-from .models import ProgramAntrenament, Categorie
-from .forms import FiltruProduseForm
+from .models import ProgramAntrenament, Categorie, TipMesaj
+from .forms import FiltruProduseForm, ContactForm, genereaza_cod_cerere
 
 logger = logging.getLogger(__name__)
 
@@ -419,6 +420,28 @@ def detaliu_produs(request, id_program):
         'stoc_min': settings.STOC_MIN,
     }
     return render(request, 'magazin/detaliu_produs.html', context)
+
+
+def contact(request):
+    Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
+
+    mapare_tip_departament = {}
+    for tip in TipMesaj.objects.all():
+        mapare_tip_departament[tip.id] = [{'id': d.id, 'nume': d.nume} for d in tip.departamente.all()]
+
+    if request.method == 'POST':
+        form = ContactForm(request.POST, request.FILES)
+        if form.is_valid():
+            messages.success(request, "Mesajul dumneavoastra a fost validat cu succes. Multumim!")
+            form = ContactForm(initial={'cod_cerere': genereaza_cod_cerere()})
+    else:
+        form = ContactForm(initial={'cod_cerere': genereaza_cod_cerere()})
+
+    context = {
+        'form': form,
+        'mapare_tip_departament_json': json.dumps(mapare_tip_departament),
+    }
+    return render(request, 'magazin/contact.html', context)
 
 
 def pagina_in_lucru(request):

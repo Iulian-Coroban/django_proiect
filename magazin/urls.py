@@ -10,7 +10,7 @@ urlpatterns = [
     path('produse', views.lista_produse, name="produse"),
     path('produse/<int:id_program>', views.detaliu_produs, name="detaliu_produs"),
     path('categorii/<str:nume_categorie>', views.produse_categorie, name="produse_categorie"),
-    path('contact', views.pagina_in_lucru, name="contact"),
+    path('contact', views.contact, name="contact"),
     path('cos_virtual', views.pagina_in_lucru, name="cos_virtual"),
     re_path(r'^accesare(?P<id_accesare>\d+)$', views.detalii_accesare, name="detalii_accesare"),
 ]
