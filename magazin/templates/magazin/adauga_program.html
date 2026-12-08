@@ -1,0 +1,15 @@
+{% extends 'magazin/baza.html' %}
+
+{% block title %}Adauga Program - HypertrophyLab{% endblock %}
+
+{% block content %}
+<section>
+    <h2>Adaugă un program de antrenament</h2>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Adaugă programul</button>
+    </form>
+</section>
+{% endblock %}

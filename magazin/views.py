@@ -1,4 +1,4 @@
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404, redirect
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.conf import settings
 from django.core.paginator import Paginator
@@ -14,7 +14,7 @@ from weasyprint import HTML
 from .models import ProgramAntrenament, Categorie, TipMesaj, Departament
 from .forms import (
     FiltruProduseForm, ContactForm, genereaza_cod_cerere,
-    calculeaza_varsta_ani_luni, proceseaza_mesaj_html
+    calculeaza_varsta_ani_luni, proceseaza_mesaj_html, AdaugaProgramForm
 )
 
 logger = logging.getLogger(__name__)
@@ -551,6 +551,27 @@ def pagina_mesaje(request):
         'departamente': Departament.objects.all(),
     }
     return render(request, 'magazin/mesaje.html', context)
+
+
+def adauga_program(request):
+    Accesare(request.META.get('REMOTE_ADDR'), request.get_full_path(), dict(request.GET))
+
+    if request.method == 'POST':
+        form = AdaugaProgramForm(request.POST)
+        if form.is_valid():
+            program = form.save(commit=False)
+            pret_cost = form.cleaned_data['pret_cost']
+            procent_adaos = form.cleaned_data['procent_adaos']
+            program.pret = round(pret_cost * (1 + procent_adaos / 100), 2)
+            program.stoc = form.cleaned_data['numar_licente']
+            program.save()
+            form.save_m2m()
+            messages.success(request, f"Programul '{program.nume}' a fost adaugat cu succes.")
+            return redirect(program.get_absolute_url())
+    else:
+        form = AdaugaProgramForm()
+
+    return render(request, 'magazin/adauga_program.html', {'form': form})
 
 
 def pagina_in_lucru(request):

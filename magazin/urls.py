@@ -9,6 +9,7 @@ urlpatterns = [
     path('despre', views.despre, name="despre"),
     path('produse', views.lista_produse, name="produse"),
     path('produse/<int:id_program>', views.detaliu_produs, name="detaliu_produs"),
+    path('adauga_program', views.adauga_program, name="adauga_program"),
     path('categorii/<str:nume_categorie>', views.produse_categorie, name="produse_categorie"),
     path('contact', views.contact, name="contact"),
     path('mesaje', views.pagina_mesaje, name="mesaje"),

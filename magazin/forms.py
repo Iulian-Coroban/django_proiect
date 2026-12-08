@@ -393,3 +393,122 @@ class ContactForm(forms.Form):
                 self.add_error('departament', 'departamentul selectat nu poate primi acest tip de mesaj.')
 
         return cleaned_data
+
+
+def validator_incepe_cu_majuscula(valoare):
+    if valoare and not valoare[0].isupper():
+        raise forms.ValidationError('textul trebuie sa inceapa cu litera mare.')
+
+
+def validator_fara_cifre(valoare):
+    if valoare and any(caracter.isdigit() for caracter in valoare):
+        raise forms.ValidationError('textul nu poate contine cifre.')
+
+
+class AdaugaProgramForm(forms.ModelForm):
+    nume = forms.CharField(
+        label="Denumire program",
+        validators=[validator_incepe_cu_majuscula, validator_fara_cifre],
+        error_messages={
+            'required': 'denumirea programului este obligatorie.',
+            'max_length': 'denumirea poate avea cel mult 100 de caractere.',
+        }
+    )
+    antrenor = forms.ModelChoiceField(
+        queryset=Antrenor.objects.all(),
+        required=False,
+        label="Antrenor responsabil",
+        empty_label="neselectat",
+        error_messages={'invalid_choice': 'antrenorul selectat nu este valid.'}
+    )
+    zile_pe_saptamana = forms.IntegerField(
+        label="Numar de zile de antrenament pe saptamana",
+        min_value=1,
+        max_value=7,
+        help_text="valoare intre 1 si 7.",
+        error_messages={
+            'required': 'numarul de zile este obligatoriu.',
+            'min_value': 'numarul de zile trebuie sa fie cel putin 1.',
+            'max_value': 'numarul de zile poate fi cel mult 7.',
+        }
+    )
+    pret_cost = forms.DecimalField(
+        label="Pret de cost (RON)",
+        max_digits=8,
+        decimal_places=2,
+        help_text="pretul platit de magazin pentru acest program, fara adaos.",
+        error_messages={
+            'required': 'pretul de cost este obligatoriu.',
+            'invalid': 'pretul de cost trebuie sa fie un numar valid.',
+        }
+    )
+    procent_adaos = forms.DecimalField(
+        label="Procent adaos comercial (%)",
+        max_digits=5,
+        decimal_places=2,
+        help_text="valoare intre 0 si 300.",
+        error_messages={
+            'required': 'procentul de adaos este obligatoriu.',
+            'invalid': 'procentul de adaos trebuie sa fie un numar valid.',
+        }
+    )
+    numar_licente = forms.IntegerField(
+        label="Numar de licente disponibile",
+        min_value=0,
+        help_text="numarul de licente determina stocul initial al programului.",
+        error_messages={
+            'required': 'numarul de licente este obligatoriu.',
+            'min_value': 'numarul de licente nu poate fi negativ.',
+            'invalid': 'numarul de licente trebuie sa fie un numar intreg.',
+        }
+    )
+    persoana_responsabila = forms.CharField(
+        required=False,
+        label="Persoana responsabila",
+        help_text="numele persoanei care adauga programul (opțional).",
+        validators=[validator_incepe_cu_majuscula],
+        error_messages={'max_length': 'numele persoanei responsabile este prea lung.'}
+    )
+
+    class Meta:
+        model = ProgramAntrenament
+        fields = ['nume', 'categorie', 'antrenor', 'echipamente', 'dificultate', 'zile_pe_saptamana', 'disponibil']
+        error_messages = {
+            'categorie': {
+                'required': 'trebuie sa selectati o categorie.',
+                'invalid_choice': 'categoria selectata nu este valida.',
+            },
+            'dificultate': {
+                'required': 'trebuie sa selectati dificultatea.',
+                'invalid_choice': 'dificultatea selectata nu este valida.',
+            },
+            'echipamente': {
+                'invalid_choice': 'unul dintre echipamentele selectate nu este valid.',
+            },
+        }
+
+    def clean_nume(self):
+        nume = self.cleaned_data.get('nume')
+        if nume and ProgramAntrenament.objects.filter(nume__iexact=nume).exists():
+            raise forms.ValidationError('exista deja un program cu acest nume.')
+        return nume
+
+    def clean_pret_cost(self):
+        pret_cost = self.cleaned_data.get('pret_cost')
+        if pret_cost is not None and pret_cost <= 0:
+            raise forms.ValidationError('pretul de cost trebuie sa fie strict pozitiv.')
+        return pret_cost
+
+    def clean_procent_adaos(self):
+        procent_adaos = self.cleaned_data.get('procent_adaos')
+        if procent_adaos is not None and (procent_adaos < 0 or procent_adaos > 300):
+            raise forms.ValidationError('procentul de adaos trebuie sa fie intre 0 si 300.')
+        return procent_adaos
+
+    def clean(self):
+        cleaned_data = super().clean()
+        dificultate = cleaned_data.get('dificultate')
+        zile_pe_saptamana = cleaned_data.get('zile_pe_saptamana')
+        if dificultate == 'avansat' and zile_pe_saptamana is not None and zile_pe_saptamana < 3:
+            self.add_error('zile_pe_saptamana', 'un program avansat necesita minim 3 zile de antrenament pe saptamana.')
+        return cleaned_data
