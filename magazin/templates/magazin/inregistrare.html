@@ -1,0 +1,14 @@
+{% extends 'magazin/baza.html' %}
+
+{% block title %}Înregistrare - HypertrophyLab{% endblock %}
+
+{% block content %}
+<section>
+    <h2>Creează un cont</h2>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Înregistrează-te</button>
+    </form>
+</section>
+{% endblock %}

@@ -3,7 +3,8 @@ import random
 import string
 import datetime
 from django import forms
-from .models import ProgramAntrenament, Antrenor, TipMesaj, Departament, TipMesajDepartament
+from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
+from .models import ProgramAntrenament, Antrenor, TipMesaj, Departament, TipMesajDepartament, Utilizator, Profil
 
 GRUPE_MUSCULARE = ['piept', 'spate', 'umeri', 'biceps', 'triceps', 'picioare', 'fesieri', 'abdomen', 'gambe', 'trapez']
 PRODUSE_PER_PAGINA_CHOICES = [(6, '6'), (12, '12'), (18, '18'), (24, '24')]
@@ -511,4 +512,119 @@ class AdaugaProgramForm(forms.ModelForm):
         zile_pe_saptamana = cleaned_data.get('zile_pe_saptamana')
         if dificultate == 'avansat' and zile_pe_saptamana is not None and zile_pe_saptamana < 3:
             self.add_error('zile_pe_saptamana', 'un program avansat necesita minim 3 zile de antrenament pe saptamana.')
+        return cleaned_data
+
+
+def validator_telefon(valoare):
+    if valoare and not re.match(r'^(07\d{8}|\+40\d{9})$', valoare):
+        raise forms.ValidationError('telefonul trebuie sa contina doar cifre si sa inceapa cu 07 sau +40.')
+
+
+def validator_varsta_minima(data_nasterii):
+    if data_nasterii and calculeaza_varsta(data_nasterii) < 16:
+        raise forms.ValidationError('trebuie sa aveti cel putin 16 ani pentru a va inregistra.')
+
+
+def validator_cod_postal(valoare):
+    if valoare and not re.match(r'^\d{6}$', valoare):
+        raise forms.ValidationError('codul postal trebuie sa aiba exact 6 cifre.')
+
+
+def validator_tara(valoare):
+    if valoare and not valoare[0].isupper():
+        raise forms.ValidationError('tara trebuie sa inceapa cu litera mare.')
+
+
+CAMPURI_PROFIL = ['judet', 'oras', 'strada', 'cod_postal']
+
+
+class InregistrareForm(UserCreationForm):
+    email = forms.EmailField(
+        label="E-mail",
+        error_messages={'required': 'adresa de email este obligatorie.', 'invalid': 'adresa de email nu este valida.'}
+    )
+    telefon = forms.CharField(
+        label="Telefon",
+        validators=[validator_telefon],
+        error_messages={'required': 'telefonul este obligatoriu.'}
+    )
+    data_nasterii = forms.DateField(
+        label="Data nasterii",
+        widget=forms.DateInput(attrs={'type': 'date'}),
+        validators=[validator_varsta_minima],
+        error_messages={'required': 'data nasterii este obligatorie.', 'invalid': 'data nasterii nu este valida.'}
+    )
+    tara = forms.CharField(
+        label="Tara",
+        validators=[validator_tara],
+        error_messages={'required': 'tara este obligatorie.'}
+    )
+    judet = forms.CharField(required=False, label="Judet")
+    oras = forms.CharField(required=False, label="Oras")
+    strada = forms.CharField(required=False, label="Strada")
+    cod_postal = forms.CharField(
+        required=False,
+        label="Cod postal",
+        validators=[validator_cod_postal]
+    )
+
+    class Meta(UserCreationForm.Meta):
+        model = Utilizator
+        fields = UserCreationForm.Meta.fields + ('first_name', 'last_name', 'email', 'telefon', 'data_nasterii', 'tara')
+        error_messages = {
+            'username': {
+                'required': 'numele de utilizator este obligatoriu.',
+                'unique': 'acest nume de utilizator este deja folosit.',
+            },
+        }
+
+    def save(self, commit=True):
+        utilizator = super().save(commit=commit)
+        if commit:
+            date_profil = {camp: self.cleaned_data.get(camp) for camp in CAMPURI_PROFIL}
+            if any(date_profil.values()):
+                Profil.objects.create(utilizator=utilizator, **date_profil)
+        return utilizator
+
+
+class LoginForm(AuthenticationForm):
+    tine_minte = forms.BooleanField(required=False, label="Ține-mă minte o zi")
+
+    error_messages = {
+        **AuthenticationForm.error_messages,
+        'invalid_login': 'numele de utilizator sau parola introduse sunt incorecte.',
+        'inactive': 'acest cont a fost dezactivat.',
+    }
+
+
+class ActualizeazaDateForm(forms.ModelForm):
+    judet = forms.CharField(required=False, label="Judet")
+    oras = forms.CharField(required=False, label="Oras")
+    strada = forms.CharField(required=False, label="Strada")
+    cod_postal = forms.CharField(
+        required=False,
+        label="Cod postal",
+        validators=[validator_cod_postal]
+    )
+
+    class Meta:
+        model = Utilizator
+        fields = ['first_name', 'last_name', 'email', 'telefon', 'data_nasterii', 'tara']
+        widgets = {'data_nasterii': forms.DateInput(attrs={'type': 'date'})}
+
+    def __init__(self, *args, profil_instance=None, **kwargs):
+        self.profil_instance = profil_instance
+        super().__init__(*args, **kwargs)
+
+    def save(self, commit=True):
+        utilizator = super().save(commit=commit)
+        date_profil = {camp: self.cleaned_data.get(camp) for camp in CAMPURI_PROFIL}
+        if any(date_profil.values()):
+            if self.profil_instance:
+                for camp, valoare in date_profil.items():
+                    setattr(self.profil_instance, camp, valoare)
+                self.profil_instance.save()
+            else:
+                Profil.objects.create(utilizator=utilizator, **date_profil)
+        return utilizator
         return cleaned_data

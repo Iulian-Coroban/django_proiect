@@ -1,0 +1,17 @@
+{% extends 'magazin/baza.html' %}
+
+{% block title %}Profil - HypertrophyLab{% endblock %}
+
+{% block content %}
+<section>
+    <h2>Profilul meu</h2>
+    <ul>
+        {% for cheie, valoare in date_utilizator.items %}
+        <li><strong>{{ cheie }}:</strong> {{ valoare|default:"-" }}</li>
+        {% endfor %}
+    </ul>
+
+    <p><a href="{% url 'schimba_parola' %}">Schimbă parola</a></p>
+    <p><a href="{% url 'actualizeaza_date' %}" class="buton-link">Actualizează date</a></p>
+</section>
+{% endblock %}

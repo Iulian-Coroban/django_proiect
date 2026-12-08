@@ -1,0 +1,14 @@
+{% extends 'magazin/baza.html' %}
+
+{% block title %}Schimbă parola - HypertrophyLab{% endblock %}
+
+{% block content %}
+<section>
+    <h2>Schimbă parola</h2>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Salvează parola nouă</button>
+    </form>
+</section>
+{% endblock %}

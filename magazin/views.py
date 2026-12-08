@@ -3,6 +3,9 @@ from django.http import HttpResponse, HttpResponseBadRequest
 from django.conf import settings
 from django.core.paginator import Paginator
 from django.contrib import messages
+from django.contrib.auth import login as autentifica_utilizator, logout as delogheaza_utilizator, update_session_auth_hash
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
 import datetime
 import json
 import os
@@ -11,10 +14,11 @@ from django.core.mail import send_mail
 import logging
 from django.template.loader import render_to_string
 from weasyprint import HTML
-from .models import ProgramAntrenament, Categorie, TipMesaj, Departament
+from .models import ProgramAntrenament, Categorie, TipMesaj, Departament, Profil
 from .forms import (
     FiltruProduseForm, ContactForm, genereaza_cod_cerere,
-    calculeaza_varsta_ani_luni, proceseaza_mesaj_html, AdaugaProgramForm
+    calculeaza_varsta_ani_luni, proceseaza_mesaj_html, AdaugaProgramForm,
+    InregistrareForm, LoginForm, ActualizeazaDateForm
 )
 
 logger = logging.getLogger(__name__)
@@ -602,3 +606,119 @@ def fisier_pdf(vect_ids):
     except Exception as e:
         print(f"Eroare: {e}")
         logger.error("Eroare")
+
+
+def construieste_date_sesiune(utilizator):
+    date = {
+        'username': utilizator.username,
+        'first_name': utilizator.first_name,
+        'last_name': utilizator.last_name,
+        'email': utilizator.email,
+        'telefon': utilizator.telefon,
+        'data_nasterii': utilizator.data_nasterii.isoformat() if utilizator.data_nasterii else None,
+        'tara': utilizator.tara,
+    }
+    try:
+        profil = utilizator.profil
+        date.update({
+            'judet': profil.judet,
+            'oras': profil.oras,
+            'strada': profil.strada,
+            'cod_postal': profil.cod_postal,
+        })
+    except Profil.DoesNotExist:
+        pass
+    return date
+
+
+def inregistrare(request):
+    if request.method == 'POST':
+        form = InregistrareForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Contul a fost creat cu succes. Va puteti autentifica.")
+            return redirect('login')
+        else:
+            messages.error(request, "Formularul de inregistrare contine erori.")
+    else:
+        form = InregistrareForm()
+    return render(request, 'magazin/inregistrare.html', {'form': form})
+
+
+def autentificare(request):
+    if request.method == 'POST':
+        form = LoginForm(request, data=request.POST)
+        if form.is_valid():
+            utilizator = form.get_user()
+            autentifica_utilizator(request, utilizator)
+            if form.cleaned_data.get('tine_minte'):
+                request.session.set_expiry(86400)
+            else:
+                request.session.set_expiry(0)
+            request.session['date_utilizator'] = construieste_date_sesiune(utilizator)
+            messages.success(request, f"Bine ai venit, {utilizator.username}!")
+            return redirect('profil')
+        else:
+            messages.error(request, "Autentificare esuata. Verificati numele de utilizator si parola.")
+    else:
+        form = LoginForm(request)
+    return render(request, 'magazin/login.html', {'form': form})
+
+
+def delogare(request):
+    delogheaza_utilizator(request)
+    messages.success(request, "V-ati delogat cu succes.")
+    return redirect('index')
+
+
+@login_required
+def profil(request):
+    date_utilizator = request.session.get('date_utilizator', {})
+    return render(request, 'magazin/profil.html', {'date_utilizator': date_utilizator})
+
+
+@login_required
+def schimba_parola(request):
+    if request.method == 'POST':
+        form = PasswordChangeForm(request.user, request.POST)
+        if form.is_valid():
+            utilizator = form.save()
+            update_session_auth_hash(request, utilizator)
+            messages.success(request, "Parola a fost schimbata cu succes.")
+            return redirect('profil')
+        else:
+            messages.error(request, "Parola nu a putut fi schimbata. Verificati erorile de mai jos.")
+    else:
+        form = PasswordChangeForm(request.user)
+    return render(request, 'magazin/schimba_parola.html', {'form': form})
+
+
+@login_required
+def actualizeaza_date(request):
+    utilizator = request.user
+    try:
+        profil_obj = utilizator.profil
+    except Profil.DoesNotExist:
+        profil_obj = None
+
+    if request.method == 'POST':
+        form = ActualizeazaDateForm(request.POST, instance=utilizator, profil_instance=profil_obj)
+        if form.is_valid():
+            form.save()
+            request.session['date_utilizator'] = construieste_date_sesiune(utilizator)
+            messages.success(request, "Datele au fost actualizate cu succes.")
+            return redirect('profil')
+        else:
+            messages.error(request, "Datele introduse contin erori.")
+    else:
+        initial = {}
+        if profil_obj:
+            initial = {
+                'judet': profil_obj.judet,
+                'oras': profil_obj.oras,
+                'strada': profil_obj.strada,
+                'cod_postal': profil_obj.cod_postal,
+            }
+        form = ActualizeazaDateForm(instance=utilizator, initial=initial, profil_instance=profil_obj)
+
+    return render(request, 'magazin/actualizeaza_date.html', {'form': form})

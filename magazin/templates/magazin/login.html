@@ -1,0 +1,14 @@
+{% extends 'magazin/baza.html' %}
+
+{% block title %}Login - HypertrophyLab{% endblock %}
+
+{% block content %}
+<section>
+    <h2>Autentificare</h2>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Autentifică-te</button>
+    </form>
+</section>
+{% endblock %}

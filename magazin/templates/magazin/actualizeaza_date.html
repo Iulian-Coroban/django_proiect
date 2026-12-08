@@ -1,0 +1,14 @@
+{% extends 'magazin/baza.html' %}
+
+{% block title %}Actualizează date - HypertrophyLab{% endblock %}
+
+{% block content %}
+<section>
+    <h2>Actualizează datele contului</h2>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Salvează modificările</button>
+    </form>
+</section>
+{% endblock %}

@@ -133,6 +133,19 @@ footer p {
     background-color: #e74c3c;
 }
 
+.buton-link {
+    display: inline-block;
+    background-color: #2a2550;
+    color: #ffffff;
+    text-decoration: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+}
+
+.buton-link:hover {
+    background-color: #ff5733;
+}
+
 .card-mesaj {
     border: 1px solid #dddddd;
     border-radius: 8px;

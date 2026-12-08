@@ -14,5 +14,11 @@ urlpatterns = [
     path('contact', views.contact, name="contact"),
     path('mesaje', views.pagina_mesaje, name="mesaje"),
     path('cos_virtual', views.pagina_in_lucru, name="cos_virtual"),
+    path('inregistrare', views.inregistrare, name="inregistrare"),
+    path('login', views.autentificare, name="login"),
+    path('logout', views.delogare, name="logout"),
+    path('profil', views.profil, name="profil"),
+    path('schimba_parola', views.schimba_parola, name="schimba_parola"),
+    path('actualizeaza_date', views.actualizeaza_date, name="actualizeaza_date"),
     re_path(r'^accesare(?P<id_accesare>\d+)$', views.detalii_accesare, name="detalii_accesare"),
 ]

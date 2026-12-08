@@ -95,6 +95,7 @@ DATABASES = {
 
 
 AUTH_USER_MODEL = 'magazin.Utilizator'
+LOGIN_URL = 'login'
 
 
 # Password validation
