@@ -1,0 +1,22 @@
+{% extends 'baza.html' %}
+{% load static %}
+
+{% block title %}Acasă - HypertrophyLab{% endblock %}
+
+{% block content %}
+<section id="prezentare">
+    <h2>Bine ati venit la HypertrophyLab</h2>
+    <p>Platforma ta pentru antrenamente bazate pe stiinta.</p>
+    <img src="{% static 'imagini/antrenament.jpg' %}" alt="Antrenament" width="400">
+</section>
+
+<section id="antrenament">
+    <h2>Programe de Antrenament</h2>
+    <p>Oferim programe specializate pentru hipertrofie musculara aplicand principiile tensiunii mecanice.</p>
+</section>
+
+<section id="nutritie">
+    <h2>Ghiduri de Nutritie</h2>
+    <p>Nutritia optima pentru a sustine cresterea in masa musculara si refacerea.</p>
+</section>
+{% endblock %}

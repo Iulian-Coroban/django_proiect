@@ -1,0 +1,47 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}HypertrophyLab{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/nav.css' %}">
+</head>
+<body>
+    <header>
+        <nav>
+            <ul class="meniu">
+                <li><a href="{% url 'index' %}">Acasă</a>
+                    <ul class="submeniu">
+                        <li><a href="{% url 'index' %}#prezentare">Prezentare</a></li>
+                        <li><a href="{% url 'index' %}#antrenament">Antrenament</a></li>
+                        <li><a href="{% url 'index' %}#nutritie">Nutriție</a></li>
+                    </ul>
+                </li>
+                <li><a href="{% url 'despre' %}">Despre Noi</a></li>
+                <li><a href="{% url 'istoric' %}">Istoric</a></li>
+                <li><a href="{% url 'produse' %}">Produse</a></li>
+                <li><a href="{% url 'contact' %}">Contact</a></li>
+                <li><a href="{% url 'cos_virtual' %}">Coș Virtual</a></li>
+                <li><a href="#">Server</a>
+                    <ul class="submeniu">
+                        <li><a href="{% url 'info' %}">Informații</a></li>
+                        <li><a href="{% url 'log' %}">Log Accesări</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </nav>
+    </header>
+    
+    <main>
+        {% block content %}
+        {% endblock %}
+    </main>
+    
+    <footer>
+        <p>&copy; {{ firma.an_infiintare }} {{ firma.nume }}</p>
+        <p>Adresa: {{ firma.adresa }} | Telefon: {{ firma.telefon }}</p>
+        <p>Email: {{ firma.email }} | Fondator: {{ firma.fondator }}</p>
+        <p>IP-ul dumneavoastră este: {{ ip_utilizator }}</p>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,5 @@
+CREATE USER user_magazin WITH PASSWORD 'INLOCUIESTE_CU_PAROLA_TA';
+
+CREATE DATABASE magazin_db OWNER user_magazin;
+
+GRANT ALL PRIVILEGES ON DATABASE magazin_db TO user_magazin;
