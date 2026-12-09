@@ -108,14 +108,68 @@ class ProgramAntrenamentAdmin(admin.ModelAdmin):
         queryset.update(disponibil=False)
 
 
-admin.site.register(TipMesaj)
-admin.site.register(Departament)
-admin.site.register(TipMesajDepartament)
-admin.site.register(Utilizator, UserAdmin)
-admin.site.register(Profil)
-admin.site.register(Comanda)
-admin.site.register(ElementComanda)
-admin.site.register(Angajat)
-admin.site.register(ListaFavorite)
-admin.site.register(IntrebareProdus)
-admin.site.register(RaspunsIntrebare)
+@admin.register(TipMesaj)
+class TipMesajAdmin(admin.ModelAdmin):
+    search_fields = ['nume', 'departamente__nume']
+    search_help_text = "cautati dupa numele tipului de mesaj sau numele departamentului asociat."
+
+
+@admin.register(Departament)
+class DepartamentAdmin(admin.ModelAdmin):
+    search_fields = ['nume', 'sef__utilizator__username']
+    search_help_text = "cautati dupa numele departamentului sau numele de utilizator al sefului."
+
+
+@admin.register(TipMesajDepartament)
+class TipMesajDepartamentAdmin(admin.ModelAdmin):
+    search_fields = ['tip_mesaj__nume', 'departament__nume']
+    search_help_text = "cautati dupa numele tipului de mesaj sau numele departamentului."
+
+
+class UtilizatorAdmin(UserAdmin):
+    search_help_text = "cautati dupa numele de utilizator, nume, prenume sau email."
+
+
+admin.site.register(Utilizator, UtilizatorAdmin)
+
+
+@admin.register(Profil)
+class ProfilAdmin(admin.ModelAdmin):
+    search_fields = ['utilizator__username', 'oras']
+    search_help_text = "cautati dupa numele de utilizator sau oras."
+
+
+@admin.register(Comanda)
+class ComandaAdmin(admin.ModelAdmin):
+    search_fields = ['utilizator__username', 'status']
+    search_help_text = "cautati dupa numele de utilizator sau statusul comenzii."
+
+
+@admin.register(ElementComanda)
+class ElementComandaAdmin(admin.ModelAdmin):
+    search_fields = ['produs__nume', 'comanda__utilizator__username']
+    search_help_text = "cautati dupa numele produsului sau numele de utilizator al clientului."
+
+
+@admin.register(Angajat)
+class AngajatAdmin(admin.ModelAdmin):
+    search_fields = ['utilizator__username', 'functie']
+    search_help_text = "cautati dupa numele de utilizator sau functia angajatului."
+
+
+@admin.register(ListaFavorite)
+class ListaFavoriteAdmin(admin.ModelAdmin):
+    search_fields = ['utilizator__username', 'program__nume']
+    search_help_text = "cautati dupa numele de utilizator sau numele programului."
+
+
+@admin.register(IntrebareProdus)
+class IntrebareProdusAdmin(admin.ModelAdmin):
+    search_fields = ['utilizator__username', 'text']
+    search_help_text = "cautati dupa numele de utilizator sau textul intrebarii."
+
+
+@admin.register(RaspunsIntrebare)
+class RaspunsIntrebareAdmin(admin.ModelAdmin):
+    search_fields = ['text', 'angajat__utilizator__username']
+    search_help_text = "cautati dupa textul raspunsului sau numele de utilizator al angajatului."
