@@ -1,4 +1,4 @@
-CREATE USER iulian_db WITH PASSWORD 'INLOCUIESTE_CU_PAROLA_TA';
+CREATE USER iulian_db WITH PASSWORD 'iulian';
 
 ALTER ROLE iulian_db SET client_encoding TO 'utf8';
 ALTER ROLE iulian_db SET default_transaction_isolation TO 'read committed';
