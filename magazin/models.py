@@ -64,6 +64,9 @@ class Categorie(models.Model):
     def __str__(self):
         return self.nume_categorie
 
+    def get_absolute_url(self):
+        return reverse('produse_categorie', args=[self.nume_categorie])
+
 
 class Antrenor(models.Model):
     nume_complet = models.CharField(max_length=100)
