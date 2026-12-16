@@ -1,5 +1,5 @@
 from django.shortcuts import render, get_object_or_404, redirect
-from django.http import HttpResponse, HttpResponseBadRequest
+from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
 from django.conf import settings
 from django.core.paginator import Paginator
 from django.contrib import messages
@@ -815,3 +815,18 @@ def actualizeaza_date(request):
         form = ActualizeazaDateForm(instance=utilizator, initial=initial, profil_instance=profil_obj)
 
     return render(request, 'magazin/actualizeaza_date.html', {'form': form})
+
+
+def raspuns_403(request, titlu="", mesaj_personalizat=""):
+    request.session['nr_accesari_403'] = request.session.get('nr_accesari_403', 0) + 1
+    context = {
+        'titlu': titlu,
+        'mesaj_personalizat': mesaj_personalizat,
+        'nr_accesari_403': request.session['nr_accesari_403'],
+        'n_max_403': settings.N_MAX_403,
+    }
+    return HttpResponseForbidden(render_to_string('magazin/403.html', context, request=request))
+
+
+def interzis(request):
+    return raspuns_403(request, mesaj_personalizat="Nu ai dreptul sa accesezi aceasta pagina.")

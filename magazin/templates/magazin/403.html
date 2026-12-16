@@ -1,0 +1,21 @@
+{% extends 'magazin/baza.html' %}
+
+{% block title %}Acces interzis - HypertrophyLab{% endblock %}
+
+{% block content %}
+<section>
+    {% if user.is_authenticated %}
+    <p>Salut {{ user.username }}</p>
+    {% else %}
+    <p>Salut preastimate anonim</p>
+    {% endif %}
+
+    <h1>{{ titlu|default:"Eroare 403" }}</h1>
+    <p>Nu este permis accesul la resursa curenta.</p>
+    <p>{{ mesaj_personalizat }}</p>
+    <p>Ai accesat o pagina interzisa de {{ nr_accesari_403 }} ori in aceasta sesiune.</p>
+    {% if nr_accesari_403 > n_max_403 %}
+    <p style="color: red;">Atentie! Ai depasit numarul maxim de accesari ale paginilor interzise.</p>
+    {% endif %}
+</section>
+{% endblock %}

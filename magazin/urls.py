@@ -20,6 +20,7 @@ urlpatterns = [
     path('profil', views.profil, name="profil"),
     path('schimba_parola', views.schimba_parola, name="schimba_parola"),
     path('actualizeaza_date', views.actualizeaza_date, name="actualizeaza_date"),
+    path('interzis', views.interzis, name="interzis"),
     path('confirma_mail/<str:cod>/', views.confirma_email, name="confirma_email"),
     path('retrimite_confirmare/<str:username>/', views.retrimite_confirmare, name="retrimite_confirmare"),
     re_path(r'^accesare(?P<id_accesare>\d+)$', views.detalii_accesare, name="detalii_accesare"),
