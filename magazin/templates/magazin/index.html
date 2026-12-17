@@ -1,5 +1,6 @@
 {% extends 'magazin/baza.html' %}
 {% load static %}
+{% load taguri_custom %}
 
 {% block title %}Acasă - HypertrophyLab{% endblock %}
 
@@ -18,5 +19,10 @@
 <section id="nutritie">
     <h2>Ghiduri de Nutritie</h2>
     <p>Nutritia optima pentru a sustine cresterea in masa musculara si refacerea.</p>
+</section>
+
+<section>
+    <h2>Programele noastre</h2>
+    <p>{% nume_produse %}</p>
 </section>
 {% endblock %}
